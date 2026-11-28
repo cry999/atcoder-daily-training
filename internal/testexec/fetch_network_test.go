@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	"github.com/cry999/atcoder-daily-training/internal/atcoder"
 )
 
 // fetchProblem の HTTP 取得〜HTML 解析の結線を、testdata に保存した実ページ相当の
@@ -175,5 +177,24 @@ func TestResolveAndFetchNoFallbackWithOverride(t *testing.T) {
 		if h == "/contests/abc111/tasks" {
 			t.Errorf("tasks list page was fetched despite override: hits=%v", hits)
 		}
+	}
+}
+
+// 開催中コンテストの問題を未認証で開くと /login へリダイレクトされる。fetchProblem は
+// HTML 解析に進まず atcoder.ErrLoginRequired (login 案内付き) を返すこと (要件 078)。
+func TestFetchProblemLoginRedirect(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/login" {
+			w.Write([]byte("<html>login</html>"))
+			return
+		}
+		http.Redirect(w, r, "/login?continue="+r.URL.Path, http.StatusFound)
+	}))
+	defer srv.Close()
+
+	_, err := fetchProblem(srv.URL + "/contests/abc460/tasks/abc460_a")
+	if !errors.Is(err, atcoder.ErrLoginRequired) {
+		t.Fatalf("fetchProblem error = %v, want ErrLoginRequired", err)
 	}
 }

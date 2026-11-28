@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/antchfx/htmlquery"
+	"github.com/cry999/atcoder-daily-training/internal/atcoder"
 	"github.com/cry999/atcoder-daily-training/internal/contestmeta"
 	"golang.org/x/net/html"
 )
@@ -117,12 +118,16 @@ func fetchTaskIDs(contest string) ([]string, error) {
 	}
 	req.Header.Set("Accept-Language", "ja,en-US;q=0.9,en;q=0.8")
 	req.Header.Set("User-Agent", "atcoder-test/0.1 (+https://github.com/cry999/atcoder-daily-training)")
+	atcoder.Authorize(req) // login 済みなら REVEL_SESSION を載せる (要件 078)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if err := atcoder.CheckLoginRedirect(resp); err != nil {
+		return nil, err
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, &httpStatusError{Code: resp.StatusCode, URL: url}
 	}
@@ -154,12 +159,17 @@ func fetchProblem(url string) (*problem, error) {
 	}
 	req.Header.Set("Accept-Language", "ja,en-US;q=0.9,en;q=0.8")
 	req.Header.Set("User-Agent", "atcoder-test/0.1 (+https://github.com/cry999/atcoder-daily-training)")
+	// login 済みなら REVEL_SESSION を載せる。開催中コンテストの問題はログイン必須 (要件 078)。
+	atcoder.Authorize(req)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 	defer resp.Body.Close()
+	if err := atcoder.CheckLoginRedirect(resp); err != nil {
+		return nil, err
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, &httpStatusError{Code: resp.StatusCode, URL: url}

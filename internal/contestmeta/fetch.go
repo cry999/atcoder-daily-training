@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/antchfx/htmlquery"
+	"github.com/cry999/atcoder-daily-training/internal/atcoder"
 	"golang.org/x/net/html"
 )
 
@@ -65,12 +66,16 @@ func fetchDoc(url string) (*html.Node, error) {
 	}
 	req.Header.Set("Accept-Language", "ja,en-US;q=0.9,en;q=0.8")
 	req.Header.Set("User-Agent", userAgent)
+	atcoder.Authorize(req) // login 済みなら REVEL_SESSION を載せる (要件 078)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 	defer resp.Body.Close()
+	if err := atcoder.CheckLoginRedirect(resp); err != nil {
+		return nil, err
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("HTTP %d for %s", resp.StatusCode, url)
 	}
