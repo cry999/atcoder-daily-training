@@ -154,6 +154,9 @@ func parseCommand(s string) command {
 	case "open":
 		// :open — 現在の問題ページを OS 既定ブラウザで開く (要件 073)。
 		return command{name: "open", arg: arg}
+	case "problem":
+		// :problem — 問題文の Markdown をページャで読む (要件 079)。
+		return command{name: "problem", arg: arg}
 	case "cheat", "help", "?":
 		// :cheat / :help / :? — 利用可能なコマンド一覧を表示。
 		return command{name: "cheat", arg: arg}
@@ -395,6 +398,8 @@ func (m *chatModel) execCommand(cmd command) (tea.Model, tea.Cmd) {
 		return m, m.execMeta(cmd.arg)
 	case "gen":
 		return m, m.execGen()
+	case "problem":
+		return m, m.execProblem()
 	case "record":
 		return m, m.execRecord(cmd.arg)
 	case "task", "contest", "e":
@@ -833,6 +838,7 @@ func (m *chatModel) showCheat() {
 		"  :set verify|noverify  ライブ検証 on/off",
 		"  :pp                   [DEBUG] の valid JSON を整形表示 (:set pp|nopp)",
 		"  :open                 現在の問題ページをブラウザで開く",
+		"  :problem              問題文 (Markdown) をページャで読む",
 		"  :replay               直近に流した入力 (手入力 / :test ケース) を再送 + 再検証",
 		"  :meta [url|time_limit [値]]  meta の url / time_limit を表示・編集",
 		"  :meta fetch           url からサンプル + Time Limit を再取得",

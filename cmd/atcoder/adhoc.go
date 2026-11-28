@@ -73,6 +73,7 @@ func makeChatRunner(contest, task string, lay mode.Mode, tolerance float64, edit
 			Tolerance:      tolerance,
 			Edit:           editFunc(editorOverride, nvimRemote), // Ctrl+E でエディタ起動 (要件 038/041)
 			Open:           chatOpenFunc(contest, task),          // :open で問題ページ起動 (要件 073)
+			Problem:        chatProblemFunc(contest, task),       // :problem で問題文をページャ表示 (要件 079)
 			PrevInputs:     prev,
 			RecordInput:    func(line string) { _ = chatlog.Record(contest, task, sid, line) },
 			MetaShow:       chatMetaShowFunc(contest, task),            // :meta の表示 (要件 055)

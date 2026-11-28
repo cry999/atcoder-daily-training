@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/cry999/atcoder-daily-training/internal/atcoder"
@@ -196,5 +197,26 @@ func TestFetchProblemLoginRedirect(t *testing.T) {
 	_, err := fetchProblem(srv.URL + "/contests/abc460/tasks/abc460_a")
 	if !errors.Is(err, atcoder.ErrLoginRequired) {
 		t.Fatalf("fetchProblem error = %v, want ErrLoginRequired", err)
+	}
+}
+
+// fetchProblem は同じ HTML から問題文の Markdown も組み立てる (要件 079)。
+func TestFetchProblemStatement(t *testing.T) {
+	page, err := os.ReadFile("testdata/problem_abc457_a.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(page)
+	}))
+	defer srv.Close()
+	prob, err := fetchProblem(srv.URL + "/contests/abc457/tasks/abc457_a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"# A - Sum Two", "## 問題文", "## 制約", "```\n2 3\n```"} {
+		if !strings.Contains(prob.Statement, want) {
+			t.Errorf("Statement missing %q:\n%s", want, prob.Statement)
+		}
 	}
 }

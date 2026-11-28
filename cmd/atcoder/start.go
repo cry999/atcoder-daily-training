@@ -234,6 +234,7 @@ func (c *startConfig) buildTarget(contestID, task string, refresh bool) (t ui.St
 		NavEnabled:     true,
 		Edit:           editFunc(c.editor, c.nvimRemote),
 		Open:           chatOpenFunc(contestID, task),
+		Problem:        chatProblemFunc(contestID, task), // :problem で問題文をページャ表示 (要件 079)
 		PrevInputs:     prevInputs,
 		RecordInput:    func(line string) { _ = chatlog.Record(contestID, task, sid, line) },
 		MetaShow:       chatMetaShowFunc(contestID, task),            // :meta の表示 (要件 055)

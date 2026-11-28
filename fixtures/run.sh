@@ -193,6 +193,13 @@ test -f "$STAGE/$DATE_DIR/fixture_brandnew.py" \
     || { echo "  ✗ start did not create the skeleton file"; failures=$((failures + 1)); }
 run_case "start without --task (reject)" 2 start fixture
 
+# ----- problem コマンド (要件 079) -----
+# キャッシュ済み statement.md を表示する (非 TTY なのでページャは使わない。ネットワーク無し)。
+run_case "problem (cached statement)"         0 problem fixture --task pass
+run_case "problem via task URL"               0 problem https://atcoder.jp/contests/fixture/tasks/fixture_pass --no-pager
+run_case "problem (no --task → exit 2)"       2 problem fixture
+run_case "problem (no target → exit 2)"       2 problem
+
 # ----- meta コマンド (要件 046) -----
 # fetch はネットワークに触れるため run.sh では回さない。プリポピュレートされた
 # fixture キャッシュ (書き込み可能な temp XDG_CACHE_HOME にコピー済み) に対して

@@ -33,11 +33,12 @@ type ChatHeader struct {
 	// サンプルを実行し、クリーンでなければ理由を出して y/N 確認を挟む。composition
 	// root が注入する (internal/ui は testexec/layout を知らないため)。
 	SubmitCheck SubmitCheckFunc
-	TaskDir     string   // cache の <contest>/<task> dir。非空なら :w でケースを tests-extra に保存できる (要件 024)
-	Tolerance   float64  // ライブ検証の許容誤差 (0 なら既定 1e-6)
-	NavEnabled  bool     // true なら :task next|prev / :contest next|prev / :e で問題ナビ可 (start 分割画面限定。要件 027)
-	Edit        EditFunc // 非 nil なら Ctrl+E で解答ファイルをエディタで開ける。composition root が注入する (要件 038)
-	Open        OpenFunc // 非 nil なら :open で現在の問題ページをブラウザで開ける。composition root が注入する (要件 073)
+	TaskDir     string      // cache の <contest>/<task> dir。非空なら :w でケースを tests-extra に保存できる (要件 024)
+	Tolerance   float64     // ライブ検証の許容誤差 (0 なら既定 1e-6)
+	NavEnabled  bool        // true なら :task next|prev / :contest next|prev / :e で問題ナビ可 (start 分割画面限定。要件 027)
+	Edit        EditFunc    // 非 nil なら Ctrl+E で解答ファイルをエディタで開ける。composition root が注入する (要件 038)
+	Open        OpenFunc    // 非 nil なら :open で現在の問題ページをブラウザで開ける。composition root が注入する (要件 073)
+	Problem     ProblemFunc // 非 nil なら :problem で問題文 (Markdown) をページャで読める。composition root が注入する (要件 079)
 
 	// PrevInputs は同じ問題の前回 chat 起動で子へ送った入力行。:replay の cross-run
 	// フォールバック (今回まだ何も打っていない初回起動でのみ使う)。composition root が
@@ -990,6 +991,15 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// :meta fetch (要件 057) の非同期再取得の完了。結果行 / err 行を積み、
 		// Time Limit が変わればヘッダに反映する。
 		m.applyMetaFetchDone(msg)
+		m.refreshViewport()
+		return m, nil
+	case problemReadyMsg:
+		// :problem (要件 079) の準備完了。ページャを前面起動するか、本文 / err 行を積む。
+		cmd := m.applyProblemReady(msg)
+		m.refreshViewport()
+		return m, cmd
+	case problemDoneMsg:
+		m.applyProblemDone(msg)
 		m.refreshViewport()
 		return m, nil
 	case genDoneMsg:

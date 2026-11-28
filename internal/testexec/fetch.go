@@ -11,6 +11,7 @@ import (
 	"github.com/antchfx/htmlquery"
 	"github.com/cry999/atcoder-daily-training/internal/atcoder"
 	"github.com/cry999/atcoder-daily-training/internal/contestmeta"
+	"github.com/cry999/atcoder-daily-training/internal/statement"
 	"golang.org/x/net/html"
 )
 
@@ -31,6 +32,8 @@ type problem struct {
 	// サンプル取得は妨げない (ベストエフォート)。
 	InputFormat string
 	Constraints string
+	// 問題文の簡易 Markdown (要件 079)。抽出できなければ空 (サンプル取得は妨げない)。
+	Statement string
 }
 
 // DefaultTaskURL は contest/task から標準の問題ページ URL を組み立てる。
@@ -200,6 +203,7 @@ func fetchProblem(url string) (*problem, error) {
 		Samples:     samples,
 		InputFormat: inputFmt,
 		Constraints: constraints,
+		Statement:   statement.ToMarkdown(doc, url),
 	}, nil
 }
 

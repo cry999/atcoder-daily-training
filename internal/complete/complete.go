@@ -71,6 +71,7 @@ var subcommandCands = []Candidate{
 	{"test", "run a solution (samples by default; --in/--out/--interactive for ad-hoc; --submit to submit)"},
 	{"gen", "generate random input from the problem's constraints + input format"},
 	{"meta", "download / show / edit cached samples + time limit (accepts a task URL)"},
+	{"problem", "show the problem statement as Markdown (accepts a task URL)"},
 	{"stats", "show daily practice statistics"},
 	{"review", "list practiced contests of a category"},
 	{"record", "record implementation time / AC / 5-axis score into solve-stat"},
@@ -148,6 +149,11 @@ var subFlags = map[string][]Candidate{
 		{"--seed", "random seed for reproducible generation"},
 		{"--show-spec", "print the recognized spec instead of generating"},
 		{"--refresh", "re-fetch the cached constraints/input-format sections"},
+	},
+	"problem": {
+		{"--task", "task ID or short letter (e.g. d); unneeded when a task URL is given"},
+		{"--refresh", "re-fetch the problem page instead of using the cached statement.md"},
+		{"--no-pager", "print to stdout without a pager"},
 	},
 	"meta": {
 		{"--task", "task ID or short letter (e.g. d); unneeded when a task URL is given"},

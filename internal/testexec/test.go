@@ -276,6 +276,8 @@ func ensureTests(reporter Reporter, contest, task, taskDir, testsDir, metaPath s
 	// 入力生成 (要件 060) 用の生セクションも同じ HTML から拾って保存する
 	// (ベストエフォート。失敗してもサンプル取得は成功扱い)。
 	saveGenSource(taskDir, prob)
+	// 問題文の Markdown も同じ HTML から保存する (要件 079。ベストエフォート)。
+	saveStatement(taskDir, prob)
 	return mta, true, nil
 }
 

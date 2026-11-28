@@ -14,7 +14,7 @@ import (
 // builtins は組み込みサブコマンド名の集合。下の switch・usage() と同期させること。
 // alias より常に優先される (alias は未知名のときだけ解決される)。
 var builtins = map[string]bool{
-	"new": true, "start": true, "test": true, "gen": true, "meta": true, "stats": true, "review": true,
+	"new": true, "start": true, "test": true, "gen": true, "meta": true, "problem": true, "stats": true, "review": true,
 	"record": true, "config": true, "commit": true, "completion": true,
 	"login": true, "logout": true,
 	"update": true, "version": true, "usage": true, "__complete": true,
@@ -67,6 +67,8 @@ func dispatch(name string, rest []string) int {
 		return runCmd("gen", cmdGen, rest)
 	case "meta":
 		return runCmd("meta", cmdMeta, rest)
+	case "problem":
+		return runCmd("problem", cmdProblem, rest)
 	case "stats":
 		return runCmd("stats", cmdStats, rest)
 	case "review":
@@ -149,6 +151,7 @@ func usage() {
                  [-n <count>] [-o <path>] [--save] [--size <random|max|min>] [--seed <n>] [--show-spec] [--refresh]
   atcoder meta   <fetch | show | set> <url | contest --task <task>>   # キャッシュ (samples + time limit) の DL / 表示 / 編集
                  [set: --url <url> | --time-limit <dur>]
+  atcoder problem <url | contest --task <task>> [--refresh] [--no-pager]   # 問題文を Markdown で表示 (TTY ならページャ)
   atcoder stats  [-w|--week | -m|--month | -y|--year | -l|--last <dur>] [-g|--graph] [-t|--table]
   atcoder usage  [--flags] [--json]   # ローカルに記録した CLI 利用頻度・所要時間の集計
   atcoder review <category> [-w|--week | -m|--month | -y|--year | -l|--last <dur>]
