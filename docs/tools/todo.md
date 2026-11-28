@@ -19,7 +19,8 @@ ABC 本番対応に限定されない、`atcoder` ツール全般の改善 TODO�
 
 - 問題ページの HTML を簡易 Markdown に変換して (`internal/statement`) キャッシュの `statement.md` に保存する。サンプル取得時に同じ HTML から書くので追加の取得は無い。
 - `atcoder problem <contest> --task <x>` で表示 (端末ならページャ)。chat の `:problem` は内蔵ビューアで開き、入力例を選んで `Enter` で `:test NN` として実行できる ([要件 080](requirements/080-problem-view-run-sample.md))。
-- 将来: `--lang en`、色・太字付きのレンダリング。
+- 端末表示は glamour で色付きに描画する ([要件 081](requirements/081-problem-glamour-render.md)。配色は `$GLAMOUR_STYLE`)。
+- 将来: `--lang en`。
 
 ## BE. 指定期間の solve-stat 問題別テーブル ✅ DONE
 

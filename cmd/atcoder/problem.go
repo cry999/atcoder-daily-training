@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"os"
 	"os/exec"
 	"strings"
+
+	"golang.org/x/term"
 
 	"github.com/cry999/atcoder-daily-training/internal/cliargs"
 	"github.com/cry999/atcoder-daily-training/internal/testexec"
@@ -39,18 +42,38 @@ func cmdProblem(args []string) (int, error) {
 		return 1, err
 	}
 
-	if !*noPager && ui.IsStdoutTerminal() {
-		if argv := pagerArgv(os.Getenv("PAGER"), exec.LookPath); argv != nil {
-			c := exec.Command(argv[0], append(argv[1:], path)...)
-			c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
-			if err := c.Run(); err == nil {
-				return 0, nil
-			}
-			// ページャが起動できない / 異常終了 → stdout に直接出す。
-		}
+	// パイプ先や --no-pager では素の Markdown を出す (他ツールへ流しやすくする)。
+	if *noPager || !ui.IsStdoutTerminal() {
+		os.Stdout.Write(body)
+		return 0, nil
 	}
-	os.Stdout.Write(body)
+	// 端末では glamour で描画してからページャに流す (要件 081)。描画に失敗したら素の Markdown。
+	out := body
+	if lines, err := ui.RenderMarkdown(string(body), terminalWidth(), ui.MarkdownStyle("auto")); err == nil {
+		out = []byte(strings.Join(lines, "\n") + "\n")
+	}
+	if argv := pagerArgv(os.Getenv("PAGER"), exec.LookPath); argv != nil {
+		c := exec.Command(argv[0], argv[1:]...)
+		c.Stdin, c.Stdout, c.Stderr = bytes.NewReader(out), os.Stdout, os.Stderr
+		if err := c.Run(); err == nil {
+			return 0, nil
+		}
+		// ページャが起動できない / 異常終了 → stdout に直接出す。
+	}
+	os.Stdout.Write(out)
 	return 0, nil
+}
+
+// terminalWidth は stdout の端末幅 (取れなければ 80)。読みやすさのため 100 桁で頭打ちにする。
+func terminalWidth() int {
+	w, _, err := term.GetSize(int(os.Stdout.Fd()))
+	if err != nil || w <= 0 {
+		return 80
+	}
+	if w > 100 {
+		return 100
+	}
+	return w
 }
 
 // ensureStatementQuiet は statement.md を用意する。取得進捗は stdout を汚さないよう
@@ -65,7 +88,7 @@ func ensureStatementQuiet(contest, task string, refresh bool) (string, error) {
 	return testexec.EnsureStatement(testexec.NewSummaryReporter(), contest, task, refresh)
 }
 
-// pagerArgv はページャの argv を決める純粋関数。$PAGER (空白区切り) を優先し、未設定なら
+// pagerArgv はページャの argv を決める純粋関数 (描画済みの本文を stdin で渡す)。$PAGER (空白区切り) を優先し、未設定なら
 // less -R (PATH にあれば)。どちらも無ければ nil (= ページャ無しで直接出す)。
 func pagerArgv(pagerEnv string, lookPath func(string) (string, error)) []string {
 	if f := strings.Fields(pagerEnv); len(f) > 0 {

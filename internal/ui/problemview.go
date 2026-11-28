@@ -8,6 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // problemView は chat の :problem で開く問題文の全画面ビューア (要件 080)。Markdown の
@@ -15,6 +16,7 @@ import (
 // 子プロセスは裏で生かしたまま (:record edit と同じく画面だけ占有する)。
 type problemView struct {
 	src    []string // statement.md の行
+	style  string   // glamour のスタイル (要件 081)
 	width  int      // rows を組んだ幅 (変わったら組み直す)
 	rows   []pvRow
 	sample []pvSample // 入力例の見出し (出現順)
@@ -24,10 +26,9 @@ type problemView struct {
 }
 
 type pvRow struct {
-	text    string
-	heading bool // Markdown 見出し行 (# 始まり)
-	code    bool // フェンスコードブロックの中身
-	sample  int  // 入力例見出しなら sample の index、それ以外 -1
+	text   string // 描画済み (ANSI 付き)
+	plain  string // ANSI を除いた文字列 (入力例見出しの判定・選択表示用)
+	sample int    // 入力例見出しなら sample の index、それ以外 -1
 }
 
 type pvSample struct {
@@ -35,14 +36,17 @@ type pvSample struct {
 	row int // 見出しの row
 }
 
-// pvSampleRe は入力例の見出し (`## 入力例 1` / `## Sample Input 1`)。
-var pvSampleRe = regexp.MustCompile(`^#{1,4}\s*(?:入力例|Sample\s*Input)\s*(\d+)`)
+// pvSampleRe は入力例の見出し行 (`## 入力例 1` / `## Sample Input 1`)。glamour 描画後の
+// ANSI を除いた行に当てるので、先頭の字下げと見出し記号の有無を許す。本文中の「入力例 1 では」
+// のような言及に当たらないよう、行全体が見出しであることを要求する。
+var pvSampleRe = regexp.MustCompile(`^\s*#{0,4}\s*(?:入力例|Sample\s*Input)\s*(\d+)\s*$`)
 
-func newProblemView(lines []string) *problemView {
-	return &problemView{src: lines, sel: -1}
+func newProblemView(lines []string, style string) *problemView {
+	return &problemView{src: lines, style: style, sel: -1}
 }
 
-// layout は幅 width で表示行を組み直す (同じ幅なら何もしない)。
+// layout は幅 width で表示行を組み直す (同じ幅なら何もしない)。本文は glamour で描画し
+// (要件 081)、描画に失敗したら素の Markdown を折り返して出す。
 func (v *problemView) layout(width int) {
 	if width < 10 {
 		width = 10
@@ -53,35 +57,25 @@ func (v *problemView) layout(width int) {
 	v.width = width
 	v.rows = v.rows[:0]
 	v.sample = v.sample[:0]
-	inCode := false
-	for _, l := range v.src {
-		fence := strings.HasPrefix(l, "```") || strings.HasPrefix(l, "~~~")
-		if fence {
-			inCode = !inCode
-			v.rows = append(v.rows, pvRow{text: l, code: true, sample: -1})
-			continue
-		}
-		r := pvRow{code: inCode, sample: -1}
-		if !inCode && strings.HasPrefix(l, "#") {
-			r.heading = true
-			if m := pvSampleRe.FindStringSubmatch(l); m != nil {
-				n, _ := strconv.Atoi(m[1])
-				r.sample = len(v.sample)
-				v.sample = append(v.sample, pvSample{num: n, row: len(v.rows)})
+	lines, err := RenderMarkdown(strings.Join(v.src, "\n"), width, v.style)
+	if err != nil {
+		lines = nil
+		for _, l := range v.src {
+			if chunks := hardWrap(l, width); len(chunks) > 0 {
+				lines = append(lines, chunks...)
+			} else {
+				lines = append(lines, "")
 			}
 		}
-		chunks := hardWrap(l, width)
-		if len(chunks) == 0 {
-			chunks = []string{""}
+	}
+	for _, l := range lines {
+		r := pvRow{text: l, plain: ansi.Strip(l), sample: -1}
+		if m := pvSampleRe.FindStringSubmatch(r.plain); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			r.sample = len(v.sample)
+			v.sample = append(v.sample, pvSample{num: n, row: len(v.rows)})
 		}
-		for i, c := range chunks {
-			rr := r
-			rr.text = c
-			if i > 0 {
-				rr.sample = -1 // 折り返しの続きは選択対象にしない
-			}
-			v.rows = append(v.rows, rr)
-		}
+		v.rows = append(v.rows, r)
 	}
 	v.clamp(0)
 }
@@ -204,10 +198,7 @@ func (v *problemView) current(height int) (int, bool) {
 	return 0, false
 }
 
-var (
-	pvSelStyle  = lipgloss.NewStyle().Reverse(true).Bold(true)
-	pvCodeStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(mochaSubtext0))
-)
+var pvSelStyle = lipgloss.NewStyle().Reverse(true).Bold(true)
 
 // view は本文 height 行 + フッタ 1 行を描画する。
 func (v *problemView) view(width, height int) string {
@@ -216,16 +207,13 @@ func (v *problemView) view(width, height int) string {
 	out := make([]string, 0, height+1)
 	for i := v.top; i < len(v.rows) && len(out) < height; i++ {
 		r := v.rows[i]
-		switch {
-		case r.sample >= 0 && r.sample == v.sel:
-			out = append(out, pvSelStyle.Render(r.text)+infoStyle.Render("  ← Enter で実行"))
-		case r.heading:
-			out = append(out, headerTitleStyle.Render(r.text))
-		case r.code:
-			out = append(out, pvCodeStyle.Render(r.text))
-		default:
-			out = append(out, r.text)
+		if r.sample >= 0 && r.sample == v.sel {
+			body := strings.TrimLeft(r.plain, " ")
+			indent := r.plain[:len(r.plain)-len(body)]
+			out = append(out, indent+pvSelStyle.Render(strings.TrimRight(body, " "))+infoStyle.Render("  ← Enter で実行"))
+			continue
 		}
+		out = append(out, r.text)
 	}
 	for len(out) < height {
 		out = append(out, "")

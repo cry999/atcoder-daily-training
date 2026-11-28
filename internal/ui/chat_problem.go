@@ -48,7 +48,7 @@ func (m *chatModel) applyProblemReady(msg problemReadyMsg) {
 		m.addErrLine("(問題文が空です)")
 		return
 	}
-	m.problem = newProblemView(p.Lines)
+	m.problem = newProblemView(p.Lines, MarkdownStyle("dark"))
 	m.mode = modeProblem
 }
 

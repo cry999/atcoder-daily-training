@@ -19,7 +19,9 @@ atcoder problem <task URL>              [--refresh] [--no-pager]
 
 1. キャッシュ `$XDG_CACHE_HOME/atcoder-tools/<contest>/<task>/statement.md` があればそれを使う。`test` / `start` / `meta fetch` がサンプルを取得するときに同じ HTML から書き出しているので、通常は追加のネットワークアクセスは無い。
 2. 無ければ問題ページを 1 回取得して変換・保存する (`meta.toml` の url override と、404 時のタスク一覧解決 ([要件 065](../requirements/065-task-url-from-tasklist.md)) も効く)。取得進捗は stderr に出す。
-3. stdout が端末ならページャで開く: `$PAGER` を使い、未設定なら `less -R`。ページャが無い・起動できないとき、およびパイプ先では stdout に直接出す。
+3. stdout が端末なら [glamour](https://github.com/charmbracelet/glamour) で色付きに描画してからページャで開く ([要件 081](../requirements/081-problem-glamour-render.md)): `$PAGER` を使い、未設定なら `less -R`。ページャが無い・起動できないときは描画結果を stdout に直接出す。パイプ先と `--no-pager` では素の Markdown を出す。
+
+配色は `$GLAMOUR_STYLE` で変えられる (`dark` / `light` / `dracula` / `tokyo-night` / `notty` / スタイル JSON のパス)。未設定なら `atcoder problem` は端末の背景から自動選択、chat の `:problem` は `dark`。明るい背景の端末では `export GLAMOUR_STYLE=light` を推奨。
 
 `atcoder login` 済みなら、開催中のコンテストの問題も取得できる ([要件 078](../requirements/078-fetch-with-session.md))。
 
@@ -53,8 +55,6 @@ https://atcoder.jp/contests/abc457/tasks/abc457_a
 - $1 ≤ A ≤ 100$
 ...
 
-# 装飾付きで読みたいなら glow などに流す
-$ atcoder problem abc457 --task a | glow -
 ```
 
 ## exit code

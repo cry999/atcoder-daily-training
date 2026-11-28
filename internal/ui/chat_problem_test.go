@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 var sampleStatement = []string{
@@ -49,7 +50,7 @@ func TestProblemCommandOpensViewer(t *testing.T) {
 	if m.mode != modeProblem || m.problem == nil {
 		t.Fatalf("expected problem viewer, mode=%d", m.mode)
 	}
-	v := m.View()
+	v := ansi.Strip(m.View())
 	if !strings.Contains(v, "A - Sum Two") || !strings.Contains(v, "入力例 1") {
 		t.Fatalf("viewer should render the statement:\n%s", v)
 	}
@@ -107,11 +108,11 @@ func TestProblemViewerNoSample(t *testing.T) {
 	if m.mode != modeProblem {
 		t.Fatal("enter without samples should stay in the viewer")
 	}
-	if !strings.Contains(m.View(), "入力例がありません") {
+	if !strings.Contains(ansi.Strip(m.View()), "入力例がありません") {
 		t.Fatalf("expected note in footer:\n%s", m.View())
 	}
 	m.Update(pvKey("9"))
-	if !strings.Contains(m.View(), "入力例 9 はありません") {
+	if !strings.Contains(ansi.Strip(m.View()), "入力例 9 はありません") {
 		t.Fatal("expected missing-sample note")
 	}
 }
@@ -142,17 +143,20 @@ func TestProblemCommandUnavailable(t *testing.T) {
 	}
 }
 
-// 折り返した行は見出しの続きでも選択対象にならず、入力例の位置は row 単位で数える。
+// glamour 描画後の行から入力例の見出しを拾い、全行を表示幅以下に折り返す (要件 081)。
+// 本文中の「入力例 1 では」のような言及は見出しとして拾わない。
 func TestProblemViewLayoutWraps(t *testing.T) {
-	v := newProblemView([]string{strings.Repeat("あ", 30), "## 入力例 3", "```", "1", "```"})
+	v := newProblemView([]string{strings.Repeat("あ", 30), "", "入力例 1 では 2 を出力します。", "", "## 入力例 3", "", "```", "1", "```"}, "notty")
 	v.layout(20)
 	if len(v.sample) != 1 || v.sample[0].num != 3 {
 		t.Fatalf("samples = %+v", v.sample)
 	}
-	if v.sample[0].row != 3 { // 30 全角 = 60 桁 → 幅 20 で 3 行
-		t.Fatalf("sample row = %d, want 3", v.sample[0].row)
+	if v.sample[0].row < 3 { // 30 全角 = 60 桁は幅 20 で複数行に折り返される
+		t.Fatalf("sample row = %d, want >= 3", v.sample[0].row)
 	}
-	if !v.rows[5].code {
-		t.Fatal("rows inside a fence should be marked as code")
+	for _, r := range v.rows {
+		if w := ansi.StringWidth(r.text); w > 20 {
+			t.Fatalf("row %q is %d wide, want <= 20", r.plain, w)
+		}
 	}
 }
