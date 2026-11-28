@@ -201,6 +201,9 @@ const (
 	kindErr   = "err"
 	kindInfo  = "info"
 	kindEnded = "ended"
+	// kindStatus は提出の判定追跡行 (要件 083)。本文は info と同じ扱いで、判定ラベル
+	// (chatLine.judge) だけを結果ごとの色で描く (AC 緑 / WA 赤 / その他 橙 / 判定中 黄)。
+	kindStatus = "status"
 )
 
 // debugPrefix は子の stdout 行を debug 出力として扱うかの判定マーカー。
@@ -289,6 +292,8 @@ type chatLine struct {
 	hasDur     bool          // dur が有効か (入力行 / 情報行は false)
 	verdict    string        // ライブ検証の判定 ("" / verdictOK / verdictNG)。出力行のみ
 	verdictExp string        // verdictNG のときの期待値 (表示用)
+	judge      string        // kindStatus の判定ラベル ("AC" / "WA" / "5/12" など)
+	judgeDone  bool          // judge が確定結果か (false なら判定中)
 }
 
 type chatModel struct {
@@ -1323,6 +1328,12 @@ func debugPill() string {
 func renderMsgBlock(msg chatLine, width int) string {
 	if width < 1 {
 		width = 1
+	}
+	if msg.kind == kindStatus {
+		if s, ok := renderStatusLine(msg, width); ok {
+			return s
+		}
+		msg.kind = kindInfo // 1 行に収まらない等は info と同じ描き方に落とす
 	}
 	if msg.kind == kindInfo {
 		chunks := hardWrap(msg.text, width)

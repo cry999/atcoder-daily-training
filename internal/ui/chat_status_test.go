@@ -93,7 +93,7 @@ func TestStatusWatchErrorsAndVerdictColor(t *testing.T) {
 	m := initialChatModel(ChatHeader{SubmissionStatus: status}, fakeSpawn())
 	runWatch(m, m.startStatusWatch("7", "u"))
 	l, ok := lastLineWith(m, "#7")
-	if !ok || l.kind != kindErr || !strings.Contains(l.text, "TLE") {
+	if !ok || l.kind != kindStatus || l.judge != "TLE" || !l.judgeDone || !strings.Contains(l.text, "TLE") {
 		t.Fatalf("line = %+v", l)
 	}
 

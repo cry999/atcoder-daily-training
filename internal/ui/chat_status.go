@@ -118,11 +118,7 @@ func (m *chatModel) applyStatusResult(msg statusResultMsg) tea.Cmd {
 		}
 	} else {
 		w.fails = 0
-		kind := kindInfo
-		if msg.st.Done && msg.st.Label != "AC" {
-			kind = kindErr
-		}
-		m.msgs[w.line] = chatLine{kind: kind, text: formatStatus(w.id, msg.st)}
+		m.msgs[w.line] = chatLine{kind: kindStatus, text: formatStatus(w.id, msg.st), judge: msg.st.Label, judgeDone: msg.st.Done}
 		if msg.st.Done {
 			delete(m.statusWatches, msg.token)
 			return nil
