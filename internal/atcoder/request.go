@@ -95,16 +95,24 @@ func extractUsername(body []byte) string {
 }
 
 // isChallenge は応答が Cloudflare チャレンジっぽいかを判定する (best-effort)。
+// チャレンジは 403/503 (または cf-mitigated: challenge) で返る。200 のページ本文に
+// Turnstile ウィジェット (class="cf-challenge" や challenges.cloudflare.com の script) が
+// 埋め込まれているだけ (AtCoder の問題・提出ページ) はチャレンジではないので、本文の
+// マーカーは非 200 のときだけ見る。
 func isChallenge(resp *http.Response, body []byte) bool {
 	if resp.Request != nil && resp.Request.URL != nil {
 		if strings.Contains(resp.Request.URL.Host, "challenges.cloudflare.com") {
 			return true
 		}
 	}
-	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusServiceUnavailable {
-		if strings.Contains(strings.ToLower(resp.Header.Get("Server")), "cloudflare") {
-			return true
-		}
+	if strings.EqualFold(resp.Header.Get("Cf-Mitigated"), "challenge") {
+		return true
+	}
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusServiceUnavailable {
+		return false
+	}
+	if strings.Contains(strings.ToLower(resp.Header.Get("Server")), "cloudflare") {
+		return true
 	}
 	b := string(body)
 	return strings.Contains(b, "challenge-platform") || strings.Contains(b, "cf-challenge") || strings.Contains(b, "cf_chl_")

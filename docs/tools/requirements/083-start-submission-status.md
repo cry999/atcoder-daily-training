@@ -13,7 +13,7 @@
 
 | 項目 | 当面のスコープ | 将来 |
 |---|---|---|
-| 自動追跡 | `:submit` 成功後、提出 ID が取れたら開始 | 上ペインへの常時表示 |
+| 自動追跡 | `:submit` の後、ブラウザで提出された新しい提出を検知したら開始 (要件 082 改訂) | 上ペインへの常時表示 |
 | `:status` | 現在の問題 (task screen name) の最新の自分の提出を追跡 | `:status <id>` / 一覧 |
 | 表示 | chat の 1 行をその場で更新。確定したら実行時間・メモリ・得点を付ける | 失敗テストケースの一覧 |
 
@@ -44,7 +44,7 @@
 | ファイル | 変更内容 |
 |---|---|
 | 新規 `internal/atcoder/status.go` | `SubmissionStatus` / `(*Session).Status` / `(*Session).LatestSubmissionID` |
-| `cmd/atcoder/realsubmit.go` | 提出結果に ID を載せる。`chatStatusFunc` / `chatLatestFunc` |
+| `cmd/atcoder/submission.go` (旧 `realsubmit.go`) | `chatStatusFunc` / `chatLatestFunc` |
 | `cmd/atcoder/start.go` | `ChatHeader.SubmissionStatus` / `LatestSubmission` を注入 |
 | 新規 `internal/ui/chat_status.go` | 追跡 (tick → 非同期取得 → 行の更新)、`:status` |
 

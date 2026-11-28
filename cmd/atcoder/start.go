@@ -229,9 +229,8 @@ func (c *startConfig) buildTarget(contestID, task string, refresh bool) (t ui.St
 		WatchPath:        path,
 		Submit:           chatSubmitFunc(contestID, task, lay),
 		SubmitCheck:      chatSubmitCheckFunc(contestID, task, lay, c.tolerance), // Ctrl+S の提出前チェック (要件 044)
-		RealSubmit:       chatRealSubmitFunc(contestID, task, lay, c.tolerance),  // :submit で AtCoder へ実提出 (要件 082)
-		SubmissionStatus: chatStatusFunc(contestID),                              // :submit 後の結果追跡 (要件 083)
-		LatestSubmission: chatLatestFunc(contestID, task),                        // :status で最新の提出を確認 (要件 083)
+		SubmissionStatus: chatStatusFunc(contestID),                              // :submit / :status の判定追跡 (要件 082 / 083)
+		LatestSubmission: chatLatestFunc(contestID, task),                        // 最新の提出 (:status の対象 / :submit の提出検知。要件 082 / 083)
 		TaskDir:          cachepath.Task(contestID, task),
 		Tolerance:        c.tolerance,
 		NavEnabled:       true,

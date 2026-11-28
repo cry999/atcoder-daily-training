@@ -8,7 +8,7 @@
 
 AtCoder は 2025 年初頭にログインページへ Cloudflare Turnstile を導入し、username/password による programmatic ログインは全ツールで使えなくなった。生存策はブラウザで既にログイン済みのセッション cookie (`REVEL_SESSION`) を再利用することだけで、oj / atcoder-cli / AtCoder Tools も同じ方式に収束している。本ツールも **Turnstile を突破せず、利用者が既に持つ cookie を取り込むだけ**。
 
-このコマンドは **認証の入口 (login / セッション管理) だけ**を担う。取り込んだセッションを使う実提出 (submit POST) や提出 verdict 取得はまだ実装されておらず、将来の別要件に切ってある。
+このコマンドは **認証の入口 (login / セッション管理) だけ**を担う。取り込んだセッションは、問題取得 ([要件 078](../requirements/078-fetch-with-session.md)) と `start` の提出結果の追跡 (`:submit` / `:status`。[要件 082](../requirements/082-start-real-submit.md) / [083](../requirements/083-start-submission-status.md)) で使う。提出フォームは Cloudflare の人間確認で保護されているため、CLI からの提出 (POST) はしない。
 
 ## REVEL_SESSION cookie の取り出し方 (ブラウザ)
 
@@ -114,7 +114,7 @@ not logged in
 
 ## 提出する
 
-ログイン済みなら `start` の chat の `:submit` で AtCoder へ実際に提出できる (確認 `[y/N]` あり。[start.md](start.md) / [要件 082](../requirements/082-start-real-submit.md))。提出後はジャッジ結果を chat で追跡し、`:status` で最新の提出の結果も確認できる ([要件 083](../requirements/083-start-submission-status.md))。
+ログイン済みなら `start` の chat の `:submit` で、提出準備 (コピー + ブラウザ) の後にブラウザで提出した分のジャッジ結果を chat で追跡できる (提出フォームには人間確認があるため提出自体はブラウザで行う。[start.md](start.md) / [要件 082](../requirements/082-start-real-submit.md))。`:status` で最新の提出の結果も確認できる ([要件 083](../requirements/083-start-submission-status.md))。
 
 ## セッションが切れたら
 

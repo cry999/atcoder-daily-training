@@ -60,7 +60,7 @@ func judging(label string) bool {
 func (s *Session) Status(contest, id string) (*SubmissionStatus, error) {
 	q := url.Values{"reload": {"true"}, "sids[]": {id}}
 	u := baseURL + "/contests/" + url.PathEscape(contest) + "/submissions/me/status/json?" + q.Encode()
-	resp, body, err := s.do(http.MethodGet, u, nil, "")
+	resp, body, err := s.get(u)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +115,7 @@ var textCellRe = regexp.MustCompile(`<td[^>]*>([^<]*)</td>`)
 func (s *Session) LatestSubmissionID(contest, taskScreenName string) (string, error) {
 	q := url.Values{"f.Task": {taskScreenName}}
 	u := baseURL + "/contests/" + url.PathEscape(contest) + "/submissions/me?" + q.Encode()
-	resp, body, err := s.do(http.MethodGet, u, nil, "")
+	resp, body, err := s.get(u)
 	if err != nil {
 		return "", err
 	}
@@ -125,6 +125,12 @@ func (s *Session) LatestSubmissionID(contest, taskScreenName string) (string, er
 	re := regexp.MustCompile(`/contests/` + regexp.QuoteMeta(contest) + `/submissions/(\d+)`)
 	m := re.FindSubmatch(body)
 	if m == nil {
+		// 「提出なし」は提出一覧ページ (問題の絞り込み select がある) と確認できたときだけ。
+		// メンテナンス表示など別のページを「提出なし」と取ると、:submit の基準が空になり
+		// 既存の提出を新しい提出と誤検知する。
+		if !strings.Contains(string(body), `name="f.Task"`) {
+			return "", errors.New("提出一覧ページを読めませんでした")
+		}
 		return "", ErrNoSubmission
 	}
 	return string(m[1]), nil

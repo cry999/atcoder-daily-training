@@ -44,24 +44,12 @@ type Config struct {
 	Mode             string            `toml:"mode,omitempty"`
 	Editor           string            `toml:"editor,omitempty"`             // start の Ctrl+E (nvim 外) で使うエディタコマンド (要件 038)
 	EditorNvimRemote string            `toml:"editor_nvim_remote,omitempty"` // start の Ctrl+E (nvim 内 remote) のターゲット current/tab (要件 041)
-	SubmitLanguage   string            `toml:"submit_language,omitempty"`    // start の :submit で選ぶ提出言語 (部分一致。要件 082)
 	Test             TestConfig        `toml:"test"`
 	Review           ReviewConfig      `toml:"review"`
 	Alias            map[string]string `toml:"alias"` // [alias] 名前→コマンド列 (git 風 alias)
 	// Target は [target.<category>] テーブル: category (abc/arc/…) × letter (a/b/…) →
 	// 目標実装時間の duration 文字列 ("35m")。record/start が (category,letter) から引く (要件 061)。
 	Target map[string]map[string]string `toml:"target"`
-}
-
-// DefaultSubmitLanguage は submit_language 未設定時の提出言語 (部分一致。要件 082)。
-const DefaultSubmitLanguage = "CPython"
-
-// EffectiveSubmitLanguage は :submit で使う提出言語 (未設定なら DefaultSubmitLanguage)。
-func (c *Config) EffectiveSubmitLanguage() string {
-	if c.SubmitLanguage == "" {
-		return DefaultSubmitLanguage
-	}
-	return c.SubmitLanguage
 }
 
 // TargetDuration は (category, letter) に設定された目標実装時間を返す。

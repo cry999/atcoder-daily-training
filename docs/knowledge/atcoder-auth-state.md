@@ -4,7 +4,7 @@
 
 - AtCoder は **2025 年初頭に Cloudflare Turnstile (CAPTCHA)** をログインに導入し、**username/password の programmatic ログインは全滅**した (HTTP POST 直叩きも、`online-judge-tools` の Selenium 自動化も両方壊れた)。
 - **今も生き残っている唯一の認証手段は「ブラウザの `REVEL_SESSION` cookie を取り込む」方式**。oj / atcoder-cli (acc) / AtCoder Tools いずれもこの形に収束。`aclogin` がブラウザ cookie を oj・acc の cookie ストアへコピーするのが事実上の標準回避策。
-- **提出 (submit) 自体は壊れていない**。有効な cookie があれば従来どおり `csrf_token` + session cookie で `/contests/<contest>/submit` へ数値 `LanguageId` 付き POST が通る。壊れたのは「cookie を得る入口 (ログイン)」であって submit ではない。Cloudflare チャレンジに当たった応答では失敗する。
+- ~~提出 (submit) 自体は壊れていない~~ → **2026-11-28 時点では提出フォームも Turnstile 保護**されている (下の「提出」表)。cookie があっても CLI からの POST は通らない前提で扱う。
 - **このリポジトリの判断 (todo.md「K」で login/status を撤去) は業界全体の現状と一致**。再導入するなら cookie 取り込み方式一択で、UX が重い (毎回ブラウザから cookie を手で取り込む) という K の却下理由はそのまま有効。
 
 ## 経緯 (Turnstile タイムライン)
@@ -29,7 +29,7 @@
 | 項目 | 実態 |
 |---|---|
 | 仕組み | 従来どおり: session cookie + hidden `csrf_token` を付けて `/contests/<contest>/submit` へ POST。フォーム項目は `TaskScreenName` / **数値 `LanguageId`** / `sourceCode` (oj-api `atcoder.py` で確認) |
-| Turnstile の影響 | **提出ページ自体は Turnstile 保護されていない**。有効 cookie があれば submit POST は通る |
+| Turnstile の影響 | **2026-11-28 に実ページで確認: 提出フォーム (`form.form-code-submit`) 内に Turnstile ウィジェット (`<div class="cf-challenge" data-sitekey=…>` + `challenges.cloudflare.com/turnstile/v0/api.js`) がある**。送信には人がブラウザで通した検証トークンが要るため、cookie だけの POST は通らない前提 (突破はしない)。ページの GET 自体は 200 で読める。同じウィジェットは問題ページにも埋め込まれている。提出一覧 (`/submissions/me`) と状態 JSON には無い (以前の調査の「提出ページは保護されていない」は現状と合わない) |
 | 失敗検出 | AtCoder Tools は応答が Cloudflare チャレンジホストなら中止。oj/acc の検出有無は未確認 |
 
 ### コンテスト中・代替手段

@@ -384,20 +384,3 @@ func TestAliasUnsetUnknown(t *testing.T) {
 		t.Errorf("Unset(alias.nope) err = %v, want ErrUnknownKey", err)
 	}
 }
-
-// submit_language は set → get で round-trip し、未設定は CPython に見える (要件 082)。
-func TestSubmitLanguageKey(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	if v, err := Get("submit_language"); err != nil || v != "CPython" {
-		t.Fatalf("unset submit_language = %q, %v; want CPython", v, err)
-	}
-	if err := Set("submit_language", "PyPy"); err != nil {
-		t.Fatal(err)
-	}
-	if v, err := Get("submit_language"); err != nil || v != "PyPy" {
-		t.Fatalf("submit_language = %q, %v; want PyPy", v, err)
-	}
-	if err := Set("submit_language", "  "); err == nil {
-		t.Fatal("empty submit_language should be rejected")
-	}
-}

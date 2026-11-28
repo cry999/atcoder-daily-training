@@ -33,14 +33,13 @@ type ChatHeader struct {
 	// サンプルを実行し、クリーンでなければ理由を出して y/N 確認を挟む。composition
 	// root が注入する (internal/ui は testexec/layout を知らないため)。
 	SubmitCheck SubmitCheckFunc
-	TaskDir     string         // cache の <contest>/<task> dir。非空なら :w でケースを tests-extra に保存できる (要件 024)
-	Tolerance   float64        // ライブ検証の許容誤差 (0 なら既定 1e-6)
-	NavEnabled  bool           // true なら :task next|prev / :contest next|prev / :e で問題ナビ可 (start 分割画面限定。要件 027)
-	Edit        EditFunc       // 非 nil なら Ctrl+E で解答ファイルをエディタで開ける。composition root が注入する (要件 038)
-	Open        OpenFunc       // 非 nil なら :open で現在の問題ページをブラウザで開ける。composition root が注入する (要件 073)
-	RealSubmit  RealSubmitFunc // 非 nil なら :submit で AtCoder へ実提出できる (start のみ注入。要件 082)
-	// SubmissionStatus / LatestSubmission は提出結果の追跡 (要件 083)。SubmissionStatus があれば
-	// :submit 成功後に自動で追跡し、両方あれば :status で現在の問題の最新の提出を確認できる。
+	TaskDir     string   // cache の <contest>/<task> dir。非空なら :w でケースを tests-extra に保存できる (要件 024)
+	Tolerance   float64  // ライブ検証の許容誤差 (0 なら既定 1e-6)
+	NavEnabled  bool     // true なら :task next|prev / :contest next|prev / :e で問題ナビ可 (start 分割画面限定。要件 027)
+	Edit        EditFunc // 非 nil なら Ctrl+E で解答ファイルをエディタで開ける。composition root が注入する (要件 038)
+	Open        OpenFunc // 非 nil なら :open で現在の問題ページをブラウザで開ける。composition root が注入する (要件 073)
+	// SubmissionStatus / LatestSubmission は提出結果の追跡 (要件 083)。両方あれば :status で現在の
+	// 問題の最新の提出を確認でき、Submit もあれば :submit (要件 082) でブラウザ提出 → 自動追跡できる。
 	SubmissionStatus SubmissionStatusFunc
 	LatestSubmission LatestSubmissionFunc
 	Problem          ProblemFunc // 非 nil なら :problem で問題文 (Markdown) をページャで読める。composition root が注入する (要件 079)
@@ -293,45 +292,49 @@ type chatLine struct {
 }
 
 type chatModel struct {
-	handle           *runner.ChatHandle
-	spawn            Spawner // 再起動時に呼ぶ。nil なら再起動不可
-	header           ChatHeader
-	input            textinput.Model
-	viewport         viewport.Model
-	msgs             []chatLine
-	history          []string
-	historyPos       int // history[historyPos] = 次に Up で出す候補。len(history) なら未編集状態。
-	outScanner       *bufio.Scanner
-	errScanner       *bufio.Scanner
-	endedOut         bool
-	endedErr         bool
-	inTraceback      bool                   // 統合ストリーム上で Python traceback (= stderr 由来) ブロックの途中か。kindErr 色を復元するための状態 (セッションごとに restart でリセット)
-	running          bool                   // 子プロセスが生きているか。遅延起動 / 入力での再実行を制御する
-	ctrlDArmed       bool                   // 直前のキーが Ctrl+D (= 次の Ctrl+D で chat 終了)。KeyMsg ごとに先頭でクリアし Ctrl+D 1 回目だけ立て直す (要件 030)
-	scrolled         bool                   // scrollback を上にスクロール中 (= 出力到着で最下部に引き戻さない)。command/insert 双方で使う。最下部復帰で false (要件 033/040)
-	submitConfirm    bool                   // 提出前チェックでリスクが見つかり y/N 確認待ち (要件 044)。次の打鍵を回答として消費する
-	realSubmit       realSubmitState        // :submit (実提出。要件 082) の進行状態。idle 以外は :submit を弾く
-	realSubmitPlan   RealSubmitPlan         // 確認待ち中の提出計画
-	statusWatches    map[int64]*statusWatch // 追跡中の提出 (token → 状態。要件 083)
-	submitChecking   bool                   // 提出前チェック (SubmitCheck) を非同期実行中。スピナーを出し、完了 (submitCheckMsg) まで再入を弾く
-	submitCheckSince time.Time              // 提出前チェック開始時刻 (スピナーの経過時間の基準)
-	autoRestart      bool                   // sticky モード。起動フラグ (--auto-restart) で初期化。子終了後は「入力で再実行」になる
-	autoHintShown    bool                   // auto-restart ヒント表示済みフラグ
-	watcher          *watch.Watcher         // 非 nil なら解答ファイルを監視 (保存検知で reload)。nil なら watch-reload 無効
-	sessionN         int                    // 1 始まり。restart で incr して区切りに番号を出す (epoch も兼ねる)
-	lastEventAt      time.Time              // 最後の入力送信 or 出力受信の時刻 (出力行の経過時間の基準)
-	awaiting         bool                   // 送信後・次の出力待ちなら true (スピナー + 経過時間を出す)
-	awaitSince       time.Time              // 待機開始時刻 (経過時間の基準)
-	spinnerFrame     int                    // スピナーのコマ index
-	spinGen          int                    // スピナー tick の世代。Enter/restart で更新し旧 tick を無効化
-	recording        bool                   // :record start 中 (:record stop で解除)。ヘッダに ● REC + 経過を出す (要件 064)
-	recordStart      time.Time              // 記録開始時刻 (ヘッダ経過時間の基準)
-	recordGen        int                    // record tick の世代。start/stop で更新し旧 tick を無効化 (spinGen と同型)
-	recordDone       bool                   // 計測が終了済み (solved_at 確定)。ヘッダに ✓ + かかった時間を出す
-	recordDuration   time.Duration          // 終了済み計測のかかった時間 (recordDone のときヘッダに表示)
-	width            int
-	height           int
-	ready            bool
+	handle                  *runner.ChatHandle
+	spawn                   Spawner // 再起動時に呼ぶ。nil なら再起動不可
+	header                  ChatHeader
+	input                   textinput.Model
+	viewport                viewport.Model
+	msgs                    []chatLine
+	history                 []string
+	historyPos              int // history[historyPos] = 次に Up で出す候補。len(history) なら未編集状態。
+	outScanner              *bufio.Scanner
+	errScanner              *bufio.Scanner
+	endedOut                bool
+	endedErr                bool
+	inTraceback             bool                   // 統合ストリーム上で Python traceback (= stderr 由来) ブロックの途中か。kindErr 色を復元するための状態 (セッションごとに restart でリセット)
+	running                 bool                   // 子プロセスが生きているか。遅延起動 / 入力での再実行を制御する
+	ctrlDArmed              bool                   // 直前のキーが Ctrl+D (= 次の Ctrl+D で chat 終了)。KeyMsg ごとに先頭でクリアし Ctrl+D 1 回目だけ立て直す (要件 030)
+	scrolled                bool                   // scrollback を上にスクロール中 (= 出力到着で最下部に引き戻さない)。command/insert 双方で使う。最下部復帰で false (要件 033/040)
+	submitConfirm           bool                   // 提出前チェックでリスクが見つかり y/N 確認待ち (要件 044)。次の打鍵を回答として消費する
+	submitWatch             submitWatchState       // :submit (ブラウザ提出 + 追跡。要件 082) の進行状態
+	submitWatchPlan         submitWatchPlanMsg     // 準備結果 (確認待ち中の提出前チェック・基準の最新提出)
+	submitWatchToken        int64                  // 新しい提出の待機 token (0 なら待機なし)
+	submitWatchStarted      time.Time              // 待機開始時刻 (打ち切りの基準)
+	submitWatchFails        int                    // 最新提出の問い合わせの連続失敗回数
+	submitWatchKeepBaseline bool                   // 待機中の打ち直し: 準備後も前の基準を使う
+	statusWatches           map[int64]*statusWatch // 追跡中の提出 (token → 状態。要件 083)
+	submitChecking          bool                   // 提出前チェック (SubmitCheck) を非同期実行中。スピナーを出し、完了 (submitCheckMsg) まで再入を弾く
+	submitCheckSince        time.Time              // 提出前チェック開始時刻 (スピナーの経過時間の基準)
+	autoRestart             bool                   // sticky モード。起動フラグ (--auto-restart) で初期化。子終了後は「入力で再実行」になる
+	autoHintShown           bool                   // auto-restart ヒント表示済みフラグ
+	watcher                 *watch.Watcher         // 非 nil なら解答ファイルを監視 (保存検知で reload)。nil なら watch-reload 無効
+	sessionN                int                    // 1 始まり。restart で incr して区切りに番号を出す (epoch も兼ねる)
+	lastEventAt             time.Time              // 最後の入力送信 or 出力受信の時刻 (出力行の経過時間の基準)
+	awaiting                bool                   // 送信後・次の出力待ちなら true (スピナー + 経過時間を出す)
+	awaitSince              time.Time              // 待機開始時刻 (経過時間の基準)
+	spinnerFrame            int                    // スピナーのコマ index
+	spinGen                 int                    // スピナー tick の世代。Enter/restart で更新し旧 tick を無効化
+	recording               bool                   // :record start 中 (:record stop で解除)。ヘッダに ● REC + 経過を出す (要件 064)
+	recordStart             time.Time              // 記録開始時刻 (ヘッダ経過時間の基準)
+	recordGen               int                    // record tick の世代。start/stop で更新し旧 tick を無効化 (spinGen と同型)
+	recordDone              bool                   // 計測が終了済み (solved_at 確定)。ヘッダに ✓ + かかった時間を出す
+	recordDuration          time.Duration          // 終了済み計測のかかった時間 (recordDone のときヘッダに表示)
+	width                   int
+	height                  int
+	ready                   bool
 
 	// ケース作成 + ライブ検証 (要件 024)。
 	mode              chatMode        // insert (既定) / command / builder / scroll
@@ -514,6 +517,10 @@ func (m *chatModel) submitPrep() tea.Cmd {
 	if m.submitChecking {
 		return nil // 既にチェック中なら再入を弾く (二重起動しない)
 	}
+	if m.submitWatch == submitWatchPreparing || m.submitWatch == submitWatchConfirming {
+		m.msgs = append(m.msgs, chatLine{kind: kindInfo, text: "(:submit の提出準備中です)"})
+		return nil
+	}
 	if m.header.SubmitCheck != nil {
 		return m.startSubmitChecking()
 	}
@@ -554,13 +561,15 @@ func (m *chatModel) finishSubmitCheck(check SubmitCheck) {
 }
 
 // doSubmit は注入された Submit フックを呼んで提出準備を実行し、結果を 1 行に積む。
-func (m *chatModel) doSubmit() {
+// 提出準備できたら true (:submit はそのあと提出待ちに入る)。
+func (m *chatModel) doSubmit() bool {
 	res := m.header.Submit()
 	kind := kindInfo
 	if res.IsError {
 		kind = kindErr
 	}
 	m.msgs = append(m.msgs, chatLine{kind: kind, text: "(提出準備: " + res.Message + ")"})
+	return !res.IsError
 }
 
 // editFile は Ctrl+E のエディタ起動。注入された Edit フックに解答パス (WatchPath) を渡す。
@@ -737,9 +746,9 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Suspend
 		}
 
-		// :submit (実提出。要件 082) の確認待ち: 次の打鍵を y/N の回答として消費する。
-		if m.realSubmit == realSubmitConfirming {
-			cmd := m.answerRealSubmit(msg)
+		// :submit (要件 082) の確認待ち: 次の打鍵を y/N の回答として消費する。
+		if m.submitWatch == submitWatchConfirming {
+			cmd := m.answerSubmitWatch(msg)
 			m.refreshViewport()
 			return m, cmd
 		}
@@ -1011,13 +1020,15 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.applyMetaFetchDone(msg)
 		m.refreshViewport()
 		return m, nil
-	case realSubmitPlanMsg:
-		// :submit (要件 082) の準備完了。理由・提出内容を出して y/N 確認へ。
-		m.applyRealSubmitPlan(msg)
+	case submitWatchPlanMsg:
+		// :submit (要件 082) の準備完了。リスクがあれば y/N、なければ提出準備して提出待ちへ。
+		cmd := m.applySubmitWatchPlan(msg)
 		m.refreshViewport()
-		return m, nil
-	case realSubmitDoneMsg:
-		cmd := m.applyRealSubmitDone(msg)
+		return m, cmd
+	case submitWatchTickMsg:
+		return m, m.applySubmitWatchTick(msg)
+	case submitWatchPollMsg:
+		cmd := m.applySubmitWatchPoll(msg)
 		m.refreshViewport()
 		return m, cmd
 	case statusResultMsg:

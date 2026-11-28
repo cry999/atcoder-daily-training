@@ -22,7 +22,8 @@ type SubmissionStatus struct {
 // SubmissionStatusFunc は提出 id の状態を 1 回取得するフック (ネットワーク。chat が非同期に呼ぶ)。
 type SubmissionStatusFunc func(id string) (SubmissionStatus, error)
 
-// LatestSubmissionFunc は現在の問題への自分の最新の提出 (id, URL) を返すフック (:status)。
+// LatestSubmissionFunc は現在の問題への自分の最新の提出 (id, URL) を返すフック (:status / :submit)。
+// 提出がまだなければ id は "" (エラーではない)。
 type LatestSubmissionFunc func() (id, url string, err error)
 
 const (
@@ -61,6 +62,11 @@ type latestSubmissionMsg struct {
 func (m *chatModel) startStatusWatch(id, url string) tea.Cmd {
 	if m.header.SubmissionStatus == nil || id == "" {
 		return nil
+	}
+	for _, w := range m.statusWatches {
+		if w.id == id {
+			return nil // 既に追跡中 (:submit の検知と :status が重なった) なら 2 行にしない
+		}
 	}
 	token := statusWatchSeq.Add(1)
 	if m.statusWatches == nil {
@@ -163,6 +169,10 @@ func (m *chatModel) execStatus() tea.Cmd {
 func (m *chatModel) applyLatestSubmission(msg latestSubmissionMsg) tea.Cmd {
 	if msg.err != nil {
 		m.addErrLine("(" + msg.err.Error() + ")")
+		return nil
+	}
+	if msg.id == "" {
+		m.addInfoLine("(この問題への提出はまだありません)")
 		return nil
 	}
 	m.addInfoLine("最新の提出: " + msg.url)

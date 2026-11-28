@@ -94,9 +94,18 @@ func TestLatestSubmissionID(t *testing.T) {
 }
 
 func TestLatestSubmissionNone(t *testing.T) {
-	statusServer(t, []string{`{}`}, `<table></table>`)
+	statusServer(t, []string{`{}`}, `<select id="select-task" name="f.Task"></select><table></table>`)
 	if _, err := (&Session{RevelSession: "x"}).LatestSubmissionID("abc460", "abc460_c"); !errors.Is(err, ErrNoSubmission) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// 提出一覧らしくないページ (メンテナンス表示など) は「提出なし」ではなくエラーにする。
+func TestLatestSubmissionNotListPage(t *testing.T) {
+	statusServer(t, []string{`{}`}, `<html>メンテナンス中です</html>`)
+	_, err := (&Session{RevelSession: "x"}).LatestSubmissionID("abc460", "abc460_c")
+	if err == nil || errors.Is(err, ErrNoSubmission) {
+		t.Fatalf("err = %v, want a non-ErrNoSubmission error", err)
 	}
 }
 

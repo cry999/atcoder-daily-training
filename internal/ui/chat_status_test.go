@@ -52,24 +52,14 @@ func lastLineWith(m *chatModel, sub string) (chatLine, bool) {
 	return chatLine{}, false
 }
 
-// :submit 成功で提出 ID が返れば追跡を始め、同じ 1 行を WJ → 5/12 → 確定 へ更新する。
-func TestStatusWatchAfterSubmit(t *testing.T) {
+// 追跡は同じ 1 行を WJ → 5/12 → 確定 へ更新する。
+func TestStatusWatchUpdatesInPlace(t *testing.T) {
 	status, calls := seqStatus([]SubmissionStatus{
 		{Label: "WJ"}, {Label: "5/12"},
 		{Label: "AC", Done: true, Time: "23 ms", Memory: "3888 KiB", Score: "300"},
 	}, nil)
-	m := initialChatModel(ChatHeader{
-		SubmissionStatus: status,
-		RealSubmit: func() (RealSubmitPlan, error) {
-			return RealSubmitPlan{Summary: "x", Submit: func() RealSubmitResult {
-				return RealSubmitResult{Lines: []string{"提出しました: #98765"}, SubmissionID: "98765", SubmissionURL: "https://atcoder.jp/contests/abc460/submissions/98765"}
-			}}, nil
-		},
-	}, fakeSpawn())
-	_, cmd := m.execCommand(parseCommand("submit"))
-	m.Update(cmd())
-	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("y")})
-	_, cmd = m.Update(cmd()) // realSubmitDoneMsg → 追跡開始 (最初の取得 Cmd)
+	m := initialChatModel(ChatHeader{SubmissionStatus: status}, fakeSpawn())
+	cmd := m.startStatusWatch("98765", "https://atcoder.jp/contests/abc460/submissions/98765")
 	before := len(m.msgs)
 	runWatch(m, cmd)
 
@@ -159,13 +149,20 @@ func TestStatusCommand(t *testing.T) {
 
 	m = initialChatModel(ChatHeader{
 		SubmissionStatus: status,
-		LatestSubmission: func() (string, string, error) {
-			return "", "", errors.New("この問題への提出はまだありません")
-		},
+		LatestSubmission: func() (string, string, error) { return "", "", nil },
+	}, fakeSpawn())
+	_, cmd = m.execCommand(parseCommand("status"))
+	if _, cmd = m.Update(cmd()); cmd != nil || !hasInfo(m, "この問題への提出はまだありません") {
+		t.Fatalf("no submission: msgs=%v", m.msgs)
+	}
+
+	m = initialChatModel(ChatHeader{
+		SubmissionStatus: status,
+		LatestSubmission: func() (string, string, error) { return "", "", errors.New("HTTP 500") },
 	}, fakeSpawn())
 	_, cmd = m.execCommand(parseCommand("status"))
 	m.Update(cmd())
-	if !hasErr(m, "提出はまだありません") {
+	if !hasErr(m, "HTTP 500") {
 		t.Fatalf("msgs=%v", m.msgs)
 	}
 

@@ -170,7 +170,7 @@
 
 ### C. 提出 (submit)
 
-> **決まったこと**: `oj` への shell-out ではなく、`atcoder login` のセッションで自前に実装した ([要件 082](requirements/082-start-real-submit.md))。入口は `start` の chat の `:submit` で、提出内容を示した y/N 確認を必ず挟む。言語は config `submit_language` (部分一致) で選び、言語 ID は提出ページの一覧から引く (テーブルは持たない)。以下は当初の検討メモ。
+> **決まったこと**: CLI からの提出はしない。AtCoder の提出フォームは Cloudflare Turnstile (人間確認) で保護されており、`oj` を含めどのツールも送信には人がブラウザで通した検証トークンが要る (突破はしない)。入口は `start` の chat の `:submit` で、提出準備 (コピー + ブラウザ) の後、ブラウザで提出された分の判定を chat で追跡する ([要件 082](requirements/082-start-real-submit.md))。いったん `atcoder login` のセッションで直接 POST する形で実装したが、Turnstile のため送信できず撤去した。以下は当初の検討メモ。
 
 `oj` (online-judge-tools) を直接叩けば足りるので困っていない。将来やるなら以下を決める。
 
