@@ -15,8 +15,10 @@ type RealSubmitPlan struct {
 
 // RealSubmitResult は実提出の結果。
 type RealSubmitResult struct {
-	Lines []string // 成功時に積む行 (例 "提出しました: #123 <url>")
-	Err   error
+	Lines         []string // 成功時に積む行 (例 "提出しました: #123 <url>")
+	Err           error
+	SubmissionID  string // 取れたら結果の追跡を始める (要件 083)
+	SubmissionURL string
 }
 
 // RealSubmitFunc は chat の :submit で呼ばれる提出準備フック。サンプル実行とネットワークを
@@ -96,14 +98,15 @@ func (m *chatModel) answerRealSubmit(msg tea.KeyMsg) tea.Cmd {
 	}
 }
 
-// applyRealSubmitDone は送信結果を反映する。
-func (m *chatModel) applyRealSubmitDone(msg realSubmitDoneMsg) {
+// applyRealSubmitDone は送信結果を反映し、提出 ID が取れていれば結果の追跡を始める (要件 083)。
+func (m *chatModel) applyRealSubmitDone(msg realSubmitDoneMsg) tea.Cmd {
 	m.realSubmit = realSubmitIdle
 	if msg.res.Err != nil {
 		m.addErrLine("(提出に失敗しました: " + msg.res.Err.Error() + ")")
-		return
+		return nil
 	}
 	for _, l := range msg.res.Lines {
 		m.addInfoLine(l)
 	}
+	return m.startStatusWatch(msg.res.SubmissionID, msg.res.SubmissionURL)
 }

@@ -43,6 +43,8 @@ var ErrSubmitRejected = errors.New("提出が受け付けられませんでし�
 // httpClient は提出系で使う cookie jar 付きクライアントを返す (Session ごとに 1 つ)。GET と POST で
 // 同じ jar を使い、応答で更新された cookie を引き継ぐ。
 func (s *Session) httpClient() (*http.Client, error) {
+	s.clientMu.Lock()
+	defer s.clientMu.Unlock()
 	if s.client != nil {
 		return s.client, nil
 	}

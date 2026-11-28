@@ -114,7 +114,7 @@ not logged in
 
 ## 提出する
 
-ログイン済みなら `start` の chat の `:submit` で AtCoder へ実際に提出できる (確認 `[y/N]` あり。[start.md](start.md) / [要件 082](../requirements/082-start-real-submit.md))。
+ログイン済みなら `start` の chat の `:submit` で AtCoder へ実際に提出できる (確認 `[y/N]` あり。[start.md](start.md) / [要件 082](../requirements/082-start-real-submit.md))。提出後はジャッジ結果を chat で追跡し、`:status` で最新の提出の結果も確認できる ([要件 083](../requirements/083-start-submission-status.md))。
 
 ## セッションが切れたら
 

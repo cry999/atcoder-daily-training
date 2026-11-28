@@ -164,7 +164,8 @@ chat で見つけた再現入力をその場で**追加テストケース**に�
 | `:w [name]` | ビルダーの内容を `tests-extra/` に保存 (`name` 省略時は連番)。保存後 `(saved tests-extra/x03)` を出して chat に戻る |
 | `:set verify` / `:set noverify` | ライブ検証の on/off。ビルダーで expected を入れて閉じると自動 on |
 | `:pp` (`:set pp` / `:set nopp`) | valid JSON の `[DEBUG]` ペイロードを 2-space インデントで整形表示するか切替 (既定 off)。**以降届く行にだけ反映** (既描画行は遡及しない) |
-| `:submit` | **AtCoder へ実提出する** (`start` のみ。要 `atcoder login`)。サンプル確認と提出フォーム取得の後、提出内容を示して `[y/N]` を必ず確認する。詳細は [start.md](start.md) の「AtCoder に提出する」節 ([要件 082](../requirements/082-start-real-submit.md)) |
+| `:submit` | **AtCoder へ実提出する** (`start` のみ。要 `atcoder login`)。サンプル確認と提出フォーム取得の後、提出内容を示して `[y/N]` を必ず確認する。提出後はジャッジ結果を自動で追跡する。詳細は [start.md](start.md) の「AtCoder に提出する」節 ([要件 082](../requirements/082-start-real-submit.md)) |
+| `:status` | **この問題への自分の最新の提出の結果を確認**する (`start` のみ。要 `atcoder login`)。判定中なら確定まで追跡し 1 行を更新する ([要件 083](../requirements/083-start-submission-status.md)) |
 | `:problem` | **問題文 (Markdown) を chat 内のビューアで読む** ([要件 079](../requirements/079-problem-statement-markdown.md) / [080](../requirements/080-problem-viewer.md))。`j`/`k` `d`/`u` `f`/`b` `g`/`G` でスクロール、`q`/`Esc` で閉じる (子は裏で動いたまま)。本文は glamour で色付きに描画する (配色は `$GLAMOUR_STYLE`、既定 `dark`。[要件 081](../requirements/081-problem-glamour-render.md))。未キャッシュなら問題ページを取得してから開く。単体コマンドは [problem.md](problem.md) |
 | `:open` | **現在の問題ページをブラウザで開く**。`meta.toml.url` があればその URL を優先し、無ければ標準の `/contests/<contest>/tasks/<task>` を開く。ブラウザ起動に失敗した場合も URL を表示して chat は継続する |
 | `:replay` | **直近に流した入力**を、子を**リスタートしてクリーンな状態から順に再送**する (要件 [039](../requirements/039-chat-replay-previous-session.md) / [048](../requirements/048-chat-replay-test-case.md))。コードを直して同じ入力を流し直すのに使える。優先順位は **現セッションの手入力 → 直近の `:test` ケース (再生時は `.out` で再検証) → 直前に完了したセッション → 前回 chat 起動**。`:test n` のあと手入力していなければそのケースを再入力し、手入力していれば手入力が優先される。どれも無ければ info 行のみで子は起動しない |

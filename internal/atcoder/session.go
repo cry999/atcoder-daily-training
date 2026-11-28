@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/BurntSushi/toml"
@@ -31,7 +32,8 @@ type Session struct {
 	Username     string    `toml:"username"`      // login 時に解決したユーザ名
 	LoggedInAt   time.Time `toml:"logged_in_at"`  // login 実行時刻
 
-	client *http.Client // 提出系で使う cookie jar 付きクライアント (遅延生成。永続化しない)
+	clientMu sync.Mutex   // client の遅延生成を守る (結果の追跡が並行に呼ぶ)
+	client   *http.Client // 提出系で使う cookie jar 付きクライアント (遅延生成。永続化しない)
 }
 
 var (

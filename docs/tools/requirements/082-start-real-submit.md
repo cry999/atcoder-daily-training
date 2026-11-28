@@ -19,7 +19,7 @@
 | 提出物 | Ctrl+S と同じ中身 (solve-stat 除去 + `[DEBUG]` print コメントアウト。要件 043 / 049 / 063) | — |
 | 言語 | 提出フォームの言語一覧から config `submit_language` (部分一致、既定 `CPython`) で選ぶ | 拡張子ごとの既定 |
 | 確認 | 常に y/N 確認 (クリーンでも省略しない) | — |
-| 結果 | 提出 ID と提出 URL を表示 | verdict の確認 (要件 083) |
+| 結果 | 提出 ID と提出 URL を表示 | verdict の確認 → [要件 083](083-start-submission-status.md) で実装 |
 | Ctrl+S | 従来どおり提出準備 (コピー + ブラウザ)。変更しない | — |
 
 ## CLI / chat 仕様
