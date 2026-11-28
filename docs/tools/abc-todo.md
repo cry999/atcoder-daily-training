@@ -20,7 +20,7 @@
 | Phase 2 | F. WA / penalty 後のワークフロー (ユーザ追加ケース) | ✅ DONE ([024](requirements/024-interactive-case-builder.md)) |
 | Phase 2 | G. タイマー / コンテスト状態の TUI | TODO |
 | 後回し | C. 提出 (submit) — 当面 `oj` で代替できるので困っていない | TODO |
-| 後回し | D. 認証 / セッション管理 — C と同根、同様に低優先 | TODO |
+| 後回し | D. 認証 / セッション管理 | ✅ DONE (login: [062](requirements/062-atcoder-login-revel-session.md) / 本番中の fetch: [078](requirements/078-fetch-with-session.md)) |
 | 別管理 | H. エディタ・テンプレート連携 | ABC 限定でないため `docs/tools/todo.md` に移管 |
 
 ---
@@ -179,7 +179,7 @@
 
 ### D. 認証 / セッション管理
 
-C と同根。`oj login atcoder` に任せれば自前で Cookie 管理しなくてよい。自前にするなら `$XDG_CONFIG_HOME/atcoder-daily-training/session.json` 保管などを設計するが、当面不要。
+> **決まったこと**: `atcoder login` で取り込んだ `REVEL_SESSION` ([要件 062](requirements/062-atcoder-login-revel-session.md)) を、問題ページ・タスク一覧・コンテストトップの fetch に自動で付ける ([要件 078](requirements/078-fetch-with-session.md))。これで開催中コンテストの問題も `start` / `test` / `problem` で取得できる。cookie は `https://atcoder.jp` 宛にだけ送り、`/login` へのリダイレクトは login 案内付きのエラーにする。提出 (C) は引き続き対象外。
 
 ---
 

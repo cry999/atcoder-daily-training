@@ -105,9 +105,16 @@ not logged in
 | `1` | cookie が無効・期限切れ、Cloudflare チャレンジ検出、検証 GET のネットワーク失敗、I/O 失敗、`--status --check` で期限切れ |
 | `2` | 引数・フラグ誤り (空 cookie、`--status` と `--session-cookie` の併用、`--check` 単独指定、余分な位置引数など) |
 
+## 開催中コンテストの問題を取得する
+
+ログイン済みなら、問題ページ・タスク一覧・コンテストトップの取得 (`start` / `test` / `gen` / `meta fetch` / `new <contest>` / `problem`) に自動で `REVEL_SESSION` が付く ([要件 078](../requirements/078-fetch-with-session.md))。AtCoder は開催中のコンテストの問題をログインユーザにしか見せないので、本番前に一度 `atcoder login` しておけば `atcoder start abc460 --task a` がそのままサンプルを取れる。
+
+- cookie を付けるのは `https://atcoder.jp` 宛のリクエストだけ (`meta set --url` で別ホストを指定しても送らない)。
+- 未ログインで要ログインのページを取りに行くと、`/login` へのリダイレクトを検出して「`atcoder login` でブラウザの REVEL_SESSION を取り込んでください」と案内して exit 1。ログイン済みでも同じになったら、セッションが期限切れなので取り込み直す。
+
 ## セッションが切れたら
 
-保存した cookie は時間が経つと失効する。失効すると、消費側 (将来の submit など) は「再ログインしてください」を促す。`atcoder login --status --check` で事前に有効性を確認でき、切れていたらブラウザで新しい `REVEL_SESSION` をコピーして `atcoder login` し直す。
+保存した cookie は時間が経つと失効する。失効すると、問題ページの取得などは「再ログインしてください」と案内する。`atcoder login --status --check` で事前に有効性を確認でき、切れていたらブラウザで新しい `REVEL_SESSION` をコピーして `atcoder login` し直す。
 
 ```
 $ atcoder login --status --check

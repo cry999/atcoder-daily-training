@@ -6,6 +6,21 @@ ABC 本番対応に限定されない、`atcoder` ツール全般の改善 TODO�
 > 各機能の what / how は要件定義 [`requirements/NNN-*.md`](requirements/)、why (採用理由・却下案・トレードオフ) は決定記録 [`decisions/`](decisions/)、使い方は利用手引 (`docs/tools/usage/*.md`) を参照。
 
 
+## BG. 開催中コンテストの問題を認証付きで取得 ✅ DONE
+
+> 要件詳細は [`requirements/078-fetch-with-session.md`](requirements/078-fetch-with-session.md)。利用手引は [`usage/login.md`](usage/login.md) の「開催中コンテストの問題を取得する」節。
+
+- `atcoder login` 済みなら、問題ページ・タスク一覧・コンテストトップの取得に `REVEL_SESSION` を自動で付ける (`internal/atcoder.Authorize`)。`start` / `test` / `gen` / `meta fetch` / `new <contest>` / `problem` が開催中のコンテストでも動く。
+- cookie は `https://atcoder.jp` 宛にだけ送る。`/login` へのリダイレクトは `atcoder.ErrLoginRequired` (login 案内付き) にする。
+
+## BH. 問題文の Markdown 表示 (`atcoder problem` / chat `:problem`) ✅ DONE
+
+> 要件詳細は [`requirements/079-problem-statement-markdown.md`](requirements/079-problem-statement-markdown.md)。利用手引は [`usage/problem.md`](usage/problem.md)。
+
+- 問題ページの HTML を簡易 Markdown に変換して (`internal/statement`) キャッシュの `statement.md` に保存する。サンプル取得時に同じ HTML から書くので追加の取得は無い。
+- `atcoder problem <contest> --task <x>` で表示 (端末ならページャ)、chat では `:problem` でページャを前面起動する。
+- 将来: `--lang en`、色・太字付きのレンダリング。
+
 ## BE. 指定期間の solve-stat 問題別テーブル ✅ DONE
 
 > 要件詳細は [`requirements/076-stats-record-table.md`](requirements/076-stats-record-table.md)。利用手引は [`usage/stats.md`](usage/stats.md) の「問題別テーブル (`--table`)」節。
