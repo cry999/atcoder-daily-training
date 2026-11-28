@@ -33,7 +33,7 @@
 >
 > **引数順序の非依存** (`internal/cliargs`) も smoke する。`test --task pass fixture` (フラグ先頭)・`--task=pass`・フラグの間に位置引数・`-c 02` の後に contest、を `exit 0` で確認 (いずれも `test fixture --task pass` と等価)。位置引数先頭の従来ケースも全て不変。
 >
-> `atcoder problem` (要件 079) も smoke する。プリポピュレートされた `fixture/fixture_pass/statement.md` を contest+task / task URL で表示する経路の `exit 0` と、ターゲット不足の `exit 2` を固定する (非 TTY なのでページャは通らず、ネットワークにも触れない)。
+> `atcoder problem` (要件 079) も smoke する。プリポピュレートされた `fixture/fixture_pass/statement.md` (出力形式の版 `statement.format` 付き。版が古いと取り直しに行くため) を contest+task / task URL で表示する経路の `exit 0` と、ターゲット不足の `exit 2` を固定する (非 TTY なのでページャは通らず、ネットワークにも触れない)。
 
 > `atcoder gen` (要件 060) も smoke する。プリポピュレートされた `fixture/fixture_gen/gen.toml` (小さい制約 `N M` / 配列 / 辺リスト) を解析して生成する経路を、`--show-spec` の内容 (`scalar : N M` / `coverage: full`)・`--seed` 付き生成の `exit 0`・`--size max|min`・`-n 2 -o <dir>` の `NN.in` 生成・`--save` の `tests-extra/` 追加、および引数誤り (`--task` 欠落 / `--show-spec` と `--seed` の併用 / 不正な `--size`) の `exit 2` で固定する。`fetch` はネットワークに触れるため回さない (専用 `.py` は不要 — 生成は入力のみで judge しない)。
 >

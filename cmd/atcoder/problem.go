@@ -79,10 +79,8 @@ func terminalWidth() int {
 // ensureStatementQuiet は statement.md を用意する。取得進捗は stdout を汚さないよう
 // stderr に出す (stdout は Markdown 本文だけにしてパイプしやすくする)。
 func ensureStatementQuiet(contest, task string, refresh bool) (string, error) {
-	if !refresh {
-		if fi, err := os.Stat(testexec.StatementPath(contest, task)); err == nil && fi.Size() > 0 {
-			return testexec.StatementPath(contest, task), nil
-		}
+	if !refresh && testexec.StatementFresh(contest, task) {
+		return testexec.StatementPath(contest, task), nil
 	}
 	fmt.Fprintf(os.Stderr, "Fetching %s/%s from AtCoder...\n", contest, task)
 	return testexec.EnsureStatement(testexec.NewSummaryReporter(), contest, task, refresh)

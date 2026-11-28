@@ -17,7 +17,7 @@ atcoder problem <task URL>              [--refresh] [--no-pager]
 
 ## 動作
 
-1. キャッシュ `$XDG_CACHE_HOME/atcoder-tools/<contest>/<task>/statement.md` があればそれを使う。`test` / `start` / `meta fetch` がサンプルを取得するときに同じ HTML から書き出しているので、通常は追加のネットワークアクセスは無い。
+1. キャッシュ `$XDG_CACHE_HOME/atcoder-tools/<contest>/<task>/statement.md` があればそれを使う (今の表記で書き出したものに限る。古い表記のキャッシュは取り直す)。`test` / `start` / `meta fetch` がサンプルを取得するときに同じ HTML から書き出しているので、通常は追加のネットワークアクセスは無い。
 2. 無ければ問題ページを 1 回取得して変換・保存する (`meta.toml` の url override と、404 時のタスク一覧解決 ([要件 065](../requirements/065-task-url-from-tasklist.md)) も効く)。取得進捗は stderr に出す。
 3. stdout が端末なら [glamour](https://github.com/charmbracelet/glamour) で色付きに描画してからページャで開く ([要件 081](../requirements/081-problem-glamour-render.md)): `$PAGER` を使い、未設定なら `less -R`。ページャが無い・起動できないときは描画結果を stdout に直接出す。パイプ先と `--no-pager` では素の Markdown を出す。
 
@@ -31,7 +31,7 @@ atcoder problem <task URL>              [--refresh] [--no-pager]
 |---|---|
 | 問題名 / 実行時間制限・メモリ制限 / URL | 先頭の `# 見出し` と 2 行 |
 | `<h3>` (問題文・制約・入力…) | `## 見出し` |
-| `<var>` (数式) | `$...$`。`\le` → `≤`、`\times` → `×`、`\ldots` → `…` など頻出の TeX コマンドは記号に置換し、添字・べき乗・分数などは**コード風**にする: `A_i` → `A[i]`、`C_{S_i,S_j}` → `C[S[i],S[j]]`、`10^{-6}` → `10^(-6)`、`\frac{a+b}{2}` → `(a+b)/2`、`\sqrt{k}` → `√k`、`\sum_{i=1}^{N}` → `Σ[i=1..N]` ([要件 084](../requirements/084-problem-tex-code-style.md))。既にキャッシュ済みの問題は `--refresh` で取り直すと新しい表記になる |
+| `<var>` (数式) | `$...$`。`\le` → `≤`、`\times` → `×`、`\ldots` → `…` など頻出の TeX コマンドは記号に置換し、添字・べき乗・分数などは**コード風**にする: `A_i` → `A[i]`、`C_{S_i,S_j}` → `C[S[i],S[j]]`、`10^{-6}` → `10^(-6)`、`\frac{a+b}{2}` → `(a+b)/2`、`\sqrt{k}` → `√k`、`\sum_{i=1}^{N}` → `Σ[i=1..N]` ([要件 084](../requirements/084-problem-tex-code-style.md))。表記を変える前にキャッシュした問題は、次に表示するときに自動で取り直す (オフラインなら古い表記のまま) |
 | `<pre>` (入力形式・サンプル) | フェンスコードブロック |
 | `<ul>` / `<ol>` / `<table>` / `<strong>` / `<code>` / `<img>` | リスト / 表 / `**強調**` / `` `code` `` / `![alt](src)` |
 

@@ -373,6 +373,13 @@ func collapseInline(s string) string {
 	return strings.Join(parts, "  \n")
 }
 
+// FormatVersion は ToMarkdown の出力形式の版。変換規則を変えて見た目が変わるときに上げる。
+// キャッシュ (statement.md) はこの版を記録しておき、古い版なら取り直す (要件 084)。
+//
+//	1: 記号の置換のみ (要件 079)
+//	2: 添字・べき乗・分数などをコード風に (要件 084)
+const FormatVersion = 2
+
 // texWords は TeX コマンド → 端末向けの置換。未知のコマンドはそのまま残す。
 var texWords = map[string]string{
 	"le": "≤", "leq": "≤", "leqq": "≤", "ge": "≥", "geq": "≥", "geqq": "≥",

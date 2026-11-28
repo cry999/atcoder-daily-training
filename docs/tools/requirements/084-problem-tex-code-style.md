@@ -39,7 +39,7 @@
 
 | 観点 | 仕様 |
 |---|---|
-| 既存キャッシュ | 変換は `statement.md` を書き出すときに行う。既にキャッシュ済みの問題は旧表記のまま。`atcoder problem <contest> --task <task> --refresh` で取り直すと新表記になる |
+| 既存キャッシュ | 変換は `statement.md` を書き出すときに行う。書き出し時に出力形式の版 (`statement.FormatVersion`、今は 2) を隣の `statement.format` に記録し、`atcoder problem` / `:problem` は版が古い (記録が無い = 版 1) キャッシュを自動で取り直す。取り直せない (オフライン等) ときは古い表記のまま表示する。`--refresh` は従来どおり常に取り直す |
 | 素の Markdown 出力 | パイプ先 / `--no-pager` でも同じ表記 (`$A[i]$`) |
 
 ## 関連
