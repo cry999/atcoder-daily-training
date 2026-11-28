@@ -2,7 +2,7 @@
 
 ## 概要
 
-`:submit` ([要件 082](082-start-real-submit.md)) で提出した後、**ジャッジ結果を chat 内で追跡**する。提出直後から結果をポーリングし、chat の 1 行をその場で更新していく (`#98765 WJ` → `#98765 5/12` → `#98765 AC  23 ms  3888 KB  100 点`)。新コマンド `:status` は、現在の問題への**自分の最新の提出**を同じように確認する (ブラウザで提出した分も対象)。
+`:submit` ([要件 082](082-start-real-submit.md)) で提出した後、**ジャッジ結果を chat 内で追跡**する。提出直後から結果をポーリングし、chat の 1 行をその場で更新していく (`#98765 WJ` → `#98765 5/12` → `#98765 AC  23 ms  3888 KiB  100 点`)。新コマンド `:status` は、現在の問題への**自分の最新の提出**を同じように確認する (ブラウザで提出した分も対象)。
 
 ## 背景・目的
 
@@ -21,11 +21,12 @@
 
 | 用途 | リクエスト |
 |---|---|
-| 判定中の状態 | `GET /contests/<contest>/submissions/me/status/json?reload=true&sids[]=<id>` (提出一覧ページの自動更新と同じ JSON。`Result.<id>.Html` の label、`Interval` ms) |
-| 確定後の詳細 | `GET /contests/<contest>/submissions/<id>` の表 (結果・実行時間・メモリ・得点) を 1 回 |
+| 状態 (判定中・確定とも) | `GET /contests/<contest>/submissions/me/status/json?reload=true&sids[]=<id>` (提出一覧ページの自動更新と同じ JSON)。`Result.<id>.Html` の label、確定後は続く td の実行時間・メモリ、`Score` の得点、`Interval` ms |
 | 最新の提出 (`:status`) | `GET /contests/<contest>/submissions/me?f.Task=<screen>` の先頭の提出 ID |
 
-判定中とみなす label: `WJ` / `WR` / `Judging` / `x/y` で始まるもの。それ以外 (`AC` `WA` `TLE` `MLE` `RE` `CE` `OLE` `IE` `QLE` 等) は確定。JSON に提出 ID が無いときも確定扱いで詳細ページを見る。
+判定中とみなす label: `WJ` / `WR` / `Judging` / `x/y` で始まるもの。それ以外 (`AC` `WA` `TLE` `MLE` `RE` `CE` `OLE` `IE` `QLE` 等) は確定。JSON に提出 ID が無いとき (提出直後など) は判定待ち (WJ) として扱い、ポーリングを続ける (10 分で打ち切り)。
+
+> **提出詳細ページ (`/contests/<contest>/submissions/<id>`) は使わない。** AtCoder はこのページへの非ブラウザのアクセスを CloudFront で 403 にする (当初はここから実行時間・メモリを取っていて `:status` が 403 で失敗した)。状態 JSON に確定後の実行時間・メモリが含まれるので、それだけで足りる。User-Agent を偽装して回避することはしない。
 
 ## 動作仕様
 
@@ -57,7 +58,7 @@ type SubmissionStatus struct {
 	Done     bool
 	Score    string
 	Time     string        // "23 ms" (確定後)
-	Memory   string        // "3888 KB" (確定後)
+	Memory   string        // "3888 KiB" (確定後)
 	Interval time.Duration // 次のポーリングまでの目安
 }
 

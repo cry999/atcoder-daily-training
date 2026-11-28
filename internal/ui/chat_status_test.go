@@ -56,7 +56,7 @@ func lastLineWith(m *chatModel, sub string) (chatLine, bool) {
 func TestStatusWatchAfterSubmit(t *testing.T) {
 	status, calls := seqStatus([]SubmissionStatus{
 		{Label: "WJ"}, {Label: "5/12"},
-		{Label: "AC", Done: true, Time: "23 ms", Memory: "3888 KB", Score: "300"},
+		{Label: "AC", Done: true, Time: "23 ms", Memory: "3888 KiB", Score: "300"},
 	}, nil)
 	m := initialChatModel(ChatHeader{
 		SubmissionStatus: status,
@@ -80,7 +80,7 @@ func TestStatusWatchAfterSubmit(t *testing.T) {
 		t.Fatalf("status line must be updated in place (msgs %d → %d)", before, len(m.msgs))
 	}
 	l, ok := lastLineWith(m, "#98765 AC")
-	if !ok || l.text != "#98765 AC  23 ms  3888 KB  300 点" {
+	if !ok || l.text != "#98765 AC  23 ms  3888 KiB  300 点" {
 		t.Fatalf("final line = %q; msgs=%v", l.text, m.msgs)
 	}
 	if len(m.statusWatches) != 0 {

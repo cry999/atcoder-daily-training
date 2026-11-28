@@ -9,8 +9,6 @@ import (
 	"regexp"
 	"strings"
 	"time"
-
-	"github.com/antchfx/htmlquery"
 )
 
 // SubmissionStatus は提出 1 件のジャッジ状態 (要件 083)。
@@ -19,7 +17,7 @@ type SubmissionStatus struct {
 	Done     bool          // 確定したか
 	Score    string        // 得点 (取れれば)
 	Time     string        // 実行時間 (確定後、例 "23 ms")
-	Memory   string        // メモリ (確定後、例 "3888 KB")
+	Memory   string        // メモリ (確定後、例 "3888 KiB")
 	Interval time.Duration // 次のポーリングまでの目安 (下限 MinPollInterval)
 }
 
@@ -56,8 +54,9 @@ func judging(label string) bool {
 	return false
 }
 
-// Status は提出 id の状態を 1 回取得する。判定中なら状態 JSON の label を、確定していれば
-// 提出詳細ページから結果・実行時間・メモリ・得点を返す。
+// Status は提出 id の状態を 1 回取得する。状態 JSON (提出一覧ページの自動更新と同じ) だけを見る:
+// 判定中は label、確定後は label に続く td から実行時間・メモリ、Score から得点を取る。
+// 提出詳細ページ (/submissions/<id>) は AtCoder が CloudFront で bot 判定し 403 を返すので使わない。
 func (s *Session) Status(contest, id string) (*SubmissionStatus, error) {
 	q := url.Values{"reload": {"true"}, "sids[]": {id}}
 	u := baseURL + "/contests/" + url.PathEscape(contest) + "/submissions/me/status/json?" + q.Encode()
@@ -76,65 +75,41 @@ func (s *Session) Status(contest, id string) (*SubmissionStatus, error) {
 	if interval < MinPollInterval {
 		interval = MinPollInterval
 	}
-	if r, ok := sj.Result[id]; ok {
-		label := ""
-		if m := labelRe.FindStringSubmatch(r.HTML); m != nil {
-			label = strings.TrimSpace(m[1])
+	r, ok := sj.Result[id]
+	if !ok {
+		// 提出直後でまだ一覧に載っていない等。判定待ちとして扱い、呼び出し側のポーリング
+		// (10 分で打ち切り) に任せる。取得失敗扱いにすると数秒で追跡を諦めてしまう。
+		return &SubmissionStatus{Label: "WJ", Interval: interval}, nil
+	}
+	label := ""
+	if m := labelRe.FindStringSubmatch(r.HTML); m != nil {
+		label = strings.TrimSpace(m[1])
+	}
+	st := &SubmissionStatus{Label: label, Score: r.Score, Interval: interval, Done: !judging(label)}
+	if !st.Done {
+		if st.Label == "" {
+			st.Label = "WJ"
 		}
-		if judging(label) {
-			if label == "" {
-				label = "WJ"
-			}
-			return &SubmissionStatus{Label: label, Score: r.Score, Interval: interval}, nil
+		return st, nil
+	}
+	// 確定後は label の td に続いて「実行時間」「メモリ」の td が並ぶ (CE などでは無いこともある)。
+	var cells []string
+	for _, m := range textCellRe.FindAllStringSubmatch(r.HTML, -1) {
+		if v := strings.TrimSpace(m[1]); v != "" {
+			cells = append(cells, v)
 		}
 	}
-	// 確定 (または JSON に載らない) → 詳細ページで結果を確かめる。
-	st, err := s.submissionDetail(contest, id)
-	if err != nil {
-		return nil, err
+	if len(cells) > 0 {
+		st.Time = cells[0]
 	}
-	st.Interval = interval
+	if len(cells) > 1 {
+		st.Memory = cells[1]
+	}
 	return st, nil
 }
 
-// submissionDetail は提出詳細ページの表から結果・実行時間・メモリ・得点を取る。
-func (s *Session) submissionDetail(contest, id string) (*SubmissionStatus, error) {
-	u := baseURL + "/contests/" + url.PathEscape(contest) + "/submissions/" + url.PathEscape(id)
-	resp, body, err := s.do(http.MethodGet, u, nil, "")
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("提出詳細を取得できませんでした (HTTP %d)", resp.StatusCode)
-	}
-	doc, err := htmlquery.Parse(strings.NewReader(string(body)))
-	if err != nil {
-		return nil, err
-	}
-	st := &SubmissionStatus{}
-	for _, th := range htmlquery.Find(doc, `//table//tr/th`) {
-		td := htmlquery.FindOne(th, `following-sibling::td[1]`)
-		if td == nil {
-			continue
-		}
-		v := strings.Join(strings.Fields(htmlquery.InnerText(td)), " ")
-		switch strings.TrimSpace(htmlquery.InnerText(th)) {
-		case "結果", "Status":
-			st.Label = v
-		case "実行時間", "Exec Time":
-			st.Time = v
-		case "メモリ", "Memory":
-			st.Memory = v
-		case "得点", "Score":
-			st.Score = v
-		}
-	}
-	if st.Label == "" {
-		return nil, errors.New("提出詳細から結果を読み取れませんでした")
-	}
-	st.Done = !judging(st.Label)
-	return st, nil
-}
+// textCellRe は中身がテキストだけの td (状態 JSON の実行時間・メモリ)。
+var textCellRe = regexp.MustCompile(`<td[^>]*>([^<]*)</td>`)
 
 // LatestSubmissionID は task screen name への自分の最新の提出 ID を返す。無ければ ErrNoSubmission。
 func (s *Session) LatestSubmissionID(contest, taskScreenName string) (string, error) {

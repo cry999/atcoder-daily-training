@@ -8,15 +8,8 @@ import (
 	"time"
 )
 
-const detailAC = `<html><table class="table">
-<tr><th>提出日時</th><td>2026-11-28</td></tr>
-<tr><th>結果</th><td id="judge-status" class="text-center"><span class='label label-success' title="正解">AC</span></td></tr>
-<tr><th>得点</th><td class="text-center">300</td></tr>
-<tr><th>実行時間</th><td class="text-center">23 ms</td></tr>
-<tr><th>メモリ</th><td class="text-center">3888 KB</td></tr>
-</table></html>`
-
-// statusServer は状態 JSON を呼ばれるたびに jsons から順に返し、詳細ページと提出一覧を配る。
+// statusServer は状態 JSON を呼ばれるたびに jsons から順に返し、提出一覧を配る。提出詳細ページは
+// 実 AtCoder と同じく 403 を返し、Status がそこを踏んだらテストを失敗させる。
 func statusServer(t *testing.T, jsons []string, list string) *int {
 	t.Helper()
 	calls := 0
@@ -33,7 +26,9 @@ func statusServer(t *testing.T, jsons []string, list string) *int {
 			calls++
 			w.Write([]byte(jsons[i]))
 		case "/contests/abc460/submissions/98765":
-			w.Write([]byte(detailAC))
+			// 実 AtCoder は提出詳細ページを CloudFront で 403 にする (bot 判定)。Status はここを踏まないこと。
+			t.Errorf("Status must not fetch the submission detail page")
+			http.Error(w, "Forbidden", http.StatusForbidden)
 		case "/contests/abc460/submissions/me":
 			if r.URL.Query().Get("f.Task") != "abc460_c" {
 				t.Errorf("f.Task = %q", r.URL.Query().Get("f.Task"))
@@ -53,7 +48,8 @@ func TestStatusJudgingThenDone(t *testing.T) {
 	statusServer(t, []string{
 		`{"Result":{"98765":{"Html":"<td class='text-center'><span class='label label-default' title=\"Waiting for Judge\">WJ</span></td>","Score":"0"}},"Interval":800}`,
 		`{"Result":{"98765":{"Html":"<td><span class='label label-default'>5/12</span></td>","Score":"0"}},"Interval":2200}`,
-		`{"Result":{"98765":{"Html":"<td><span class='label label-success'>AC</span></td><td>23 ms</td>","Score":"300"}},"Interval":2200}`,
+		// 確定後の実応答の形 (label の後ろに実行時間・メモリの td が並び、Interval は無い)。
+		`{"Result":{"98765":{"Html":"<td class='text-center'><span class='label label-success' data-toggle='tooltip' data-placement='top' title=\"正解\">AC</span></td><td class='text-right'>23 ms</td><td class='text-right'>3888 KiB</td>","Score":"300"}}}`,
 	}, "")
 	s := &Session{RevelSession: "x"}
 
@@ -66,16 +62,16 @@ func TestStatusJudgingThenDone(t *testing.T) {
 		t.Fatalf("2nd: %+v %v", st, err)
 	}
 	st, err = s.Status("abc460", "98765")
-	if err != nil || !st.Done || st.Label != "AC" || st.Time != "23 ms" || st.Memory != "3888 KB" || st.Score != "300" {
+	if err != nil || !st.Done || st.Label != "AC" || st.Time != "23 ms" || st.Memory != "3888 KiB" || st.Score != "300" {
 		t.Fatalf("3rd: %+v %v", st, err)
 	}
 }
 
-// JSON に提出 ID が載らない場合も詳細ページで確定結果を取る。
+// JSON に提出 ID が載らない (提出直後など) 場合は判定待ち扱い (詳細ページへは行かない)。
 func TestStatusMissingInJSON(t *testing.T) {
 	statusServer(t, []string{`{"Result":{},"Interval":0}`}, "")
 	st, err := (&Session{RevelSession: "x"}).Status("abc460", "98765")
-	if err != nil || !st.Done || st.Label != "AC" {
+	if err != nil || st.Done || st.Label != "WJ" {
 		t.Fatalf("%+v %v", st, err)
 	}
 }
@@ -101,5 +97,14 @@ func TestLatestSubmissionNone(t *testing.T) {
 	statusServer(t, []string{`{}`}, `<table></table>`)
 	if _, err := (&Session{RevelSession: "x"}).LatestSubmissionID("abc460", "abc460_c"); !errors.Is(err, ErrNoSubmission) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// CE など実行時間・メモリの td が無い確定結果も、label と得点だけで確定扱いにする。
+func TestStatusDoneWithoutCells(t *testing.T) {
+	statusServer(t, []string{`{"Result":{"98765":{"Html":"<td class='text-center' colspan='3'><span class='label label-warning'>CE</span></td>","Score":"0"}}}`}, "")
+	st, err := (&Session{RevelSession: "x"}).Status("abc460", "98765")
+	if err != nil || !st.Done || st.Label != "CE" || st.Time != "" || st.Memory != "" || st.Score != "0" {
+		t.Fatalf("%+v %v", st, err)
 	}
 }
