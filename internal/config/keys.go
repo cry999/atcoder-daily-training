@@ -150,6 +150,22 @@ var fields = []field{
 		},
 	},
 	{
+		// submit_language は start の :submit (実提出。要件 082) で提出フォームの言語一覧から
+		// 選ぶ言語名の一部 (大文字小文字無視の部分一致。例 "PyPy" / "CPython 3.13")。
+		// 未設定は CPython。一致が複数・ゼロなら :submit が候補付きでエラーにする。
+		key:  "submit_language",
+		kind: "string",
+		repr: func(c *Config) string { return c.EffectiveSubmitLanguage() },
+		set: func(m map[string]any, raw string) error {
+			v := strings.TrimSpace(raw)
+			if v == "" {
+				return fmt.Errorf("%w: submit_language は空にできません (unset で既定の CPython に戻す)", ErrInvalidValue)
+			}
+			setNested(m, []string{"submit_language"}, v)
+			return nil
+		},
+	},
+	{
 		key:  "test.side_by_side",
 		kind: "bool",
 		repr: func(c *Config) string { return strconv.FormatBool(c.Test.SideBySide) },

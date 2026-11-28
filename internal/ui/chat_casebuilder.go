@@ -156,6 +156,9 @@ func parseCommand(s string) command {
 	case "open":
 		// :open — 現在の問題ページを OS 既定ブラウザで開く (要件 073)。
 		return command{name: "open", arg: arg}
+	case "submit":
+		// :submit — AtCoder へ実提出する (要件 082)。確認 y/N を必ず挟む。
+		return command{name: "submit", arg: arg}
 	case "problem":
 		// :problem — 問題文の Markdown をページャで読む (要件 079)。
 		return command{name: "problem", arg: arg}
@@ -402,6 +405,8 @@ func (m *chatModel) execCommand(cmd command) (tea.Model, tea.Cmd) {
 		return m, m.execGen()
 	case "problem":
 		return m, m.execProblem()
+	case "submit":
+		return m, m.execRealSubmit()
 	case "record":
 		return m, m.execRecord(cmd.arg)
 	case "task", "contest", "e":
@@ -841,6 +846,7 @@ func (m *chatModel) showCheat() {
 		"  :pp                   [DEBUG] の valid JSON を整形表示 (:set pp|nopp)",
 		"  :open                 現在の問題ページをブラウザで開く",
 		"  :problem              問題文を表示 (j/k でスクロール、q で閉じる)",
+		"  :submit               AtCoder に提出 (要 atcoder login。確認 y/N あり)",
 		"  :replay               直近に流した入力 (手入力 / :test ケース) を再送 + 再検証",
 		"  :meta [url|time_limit [値]]  meta の url / time_limit を表示・編集",
 		"  :meta fetch           url からサンプル + Time Limit を再取得",

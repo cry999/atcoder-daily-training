@@ -10,6 +10,7 @@ package atcoder
 
 import (
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"time"
@@ -29,6 +30,8 @@ type Session struct {
 	RevelSession string    `toml:"revel_session"` // REVEL_SESSION cookie 値 (秘匿。表示・ログ出力しない)
 	Username     string    `toml:"username"`      // login 時に解決したユーザ名
 	LoggedInAt   time.Time `toml:"logged_in_at"`  // login 実行時刻
+
+	client *http.Client // 提出系で使う cookie jar 付きクライアント (遅延生成。永続化しない)
 }
 
 var (

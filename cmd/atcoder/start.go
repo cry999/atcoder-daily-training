@@ -229,6 +229,7 @@ func (c *startConfig) buildTarget(contestID, task string, refresh bool) (t ui.St
 		WatchPath:      path,
 		Submit:         chatSubmitFunc(contestID, task, lay),
 		SubmitCheck:    chatSubmitCheckFunc(contestID, task, lay, c.tolerance), // Ctrl+S の提出前チェック (要件 044)
+		RealSubmit:     chatRealSubmitFunc(contestID, task, lay, c.tolerance),  // :submit で AtCoder へ実提出 (要件 082)
 		TaskDir:        cachepath.Task(contestID, task),
 		Tolerance:      c.tolerance,
 		NavEnabled:     true,

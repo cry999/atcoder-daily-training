@@ -19,7 +19,7 @@
 | Phase 2 | E. 本番 vs 練習モード判定 | TODO |
 | Phase 2 | F. WA / penalty 後のワークフロー (ユーザ追加ケース) | ✅ DONE ([024](requirements/024-interactive-case-builder.md)) |
 | Phase 2 | G. タイマー / コンテスト状態の TUI | TODO |
-| 後回し | C. 提出 (submit) — 当面 `oj` で代替できるので困っていない | TODO |
+| 後回し | C. 提出 (submit) | ✅ DONE (start の `:submit`: [082](requirements/082-start-real-submit.md)) |
 | 後回し | D. 認証 / セッション管理 | ✅ DONE (login: [062](requirements/062-atcoder-login-revel-session.md) / 本番中の fetch: [078](requirements/078-fetch-with-session.md)) |
 | 別管理 | H. エディタ・テンプレート連携 | ABC 限定でないため `docs/tools/todo.md` に移管 |
 
@@ -169,6 +169,8 @@
 ## 後回し
 
 ### C. 提出 (submit)
+
+> **決まったこと**: `oj` への shell-out ではなく、`atcoder login` のセッションで自前に実装した ([要件 082](requirements/082-start-real-submit.md))。入口は `start` の chat の `:submit` で、提出内容を示した y/N 確認を必ず挟む。言語は config `submit_language` (部分一致) で選び、言語 ID は提出ページの一覧から引く (テーブルは持たない)。以下は当初の検討メモ。
 
 `oj` (online-judge-tools) を直接叩けば足りるので困っていない。将来やるなら以下を決める。
 

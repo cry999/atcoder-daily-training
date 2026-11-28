@@ -36,6 +36,22 @@ atcoder start <contest> --task <task> [--until-pass] [--refresh] [--restart] [-s
 
 着手 (実際に分割画面フローへ進む TTY のとき) には、解答ファイル先頭の solve-stat に `started_at` を刻んで計測を開始する。冪等なので再実行しても巻き戻さないが、既に `solved_at` がある問題を start すると warning を出し、`--restart` を付けると `started_at` を今にリセットし完了記録をクリアしてやり直せる。記録の全体像 (solve-stat の書式・`atcoder record` での完了記録・`atcoder stats` での集計) は [record.md](record.md) を参照。
 
+### AtCoder に提出する (`:submit`)
+
+`atcoder login` 済みなら、chat の command モードで `:submit` を打つと AtCoder へ実際に提出できる ([要件 082](../requirements/082-start-real-submit.md))。
+
+1. 提出される中身 (Ctrl+S と同じ: solve-stat を除き、`[DEBUG]` print をコメントアウト) でサンプルを実行し、提出ページから言語一覧を取る。
+2. 全通過していない・DEBUG 出力があるなどのリスクを示し、続けて提出内容と確認を出す:
+   ```
+   提出: abc460_c / Python (CPython 3.13.7) / 1234 bytes (DEBUG 2 行コメントアウト)
+   AtCoder に提出しますか? [y/N]
+   ```
+3. `y` で提出し `提出しました: #<id> <url>` を表示する。それ以外のキー (Enter を含む) は中止。
+
+- 提出言語は `atcoder config set submit_language <名前の一部>` で選ぶ (既定 `CPython`。PyPy なら `PyPy`)。一致が複数・ゼロのときは候補を出してエラーにする。
+- 準備中・確認待ち・送信中は `:submit` を受け付けない (二重提出防止)。自動リトライはしない。
+- `Ctrl+S` は従来どおり「クリップボードへコピー + 提出ページをブラウザで開く」(提出準備)。
+
 ### キー操作
 
 | キー | 動作 |

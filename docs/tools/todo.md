@@ -6,6 +6,14 @@ ABC 本番対応に限定されない、`atcoder` ツール全般の改善 TODO�
 > 各機能の what / how は要件定義 [`requirements/NNN-*.md`](requirements/)、why (採用理由・却下案・トレードオフ) は決定記録 [`decisions/`](decisions/)、使い方は利用手引 (`docs/tools/usage/*.md`) を参照。
 
 
+## BI. start からの実提出 (`:submit`) ✅ DONE
+
+> 要件詳細は [`requirements/082-start-real-submit.md`](requirements/082-start-real-submit.md)。利用手引は [`usage/start.md`](usage/start.md) の「AtCoder に提出する」節。
+
+- `start` の chat の `:submit` で、提出前チェック (サンプル実行) と提出フォーム取得 → 提出内容を示して y/N 確認 → `POST /contests/<contest>/submit` → 提出 URL を表示。Ctrl+S (提出準備) は従来どおり。
+- 言語は config `submit_language` (部分一致、既定 `CPython`)。二重提出防止・リトライなし。
+- 次: 提出結果 (verdict) の確認 (要件 083)。
+
 ## BG. 開催中コンテストの問題を認証付きで取得 ✅ DONE
 
 > 要件詳細は [`requirements/078-fetch-with-session.md`](requirements/078-fetch-with-session.md)。利用手引は [`usage/login.md`](usage/login.md) の「開催中コンテストの問題を取得する」節。

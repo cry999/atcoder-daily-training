@@ -9,6 +9,8 @@
 >
 > **追記 2 (2026-07-01):** 認証を **REVEL_SESSION cookie 取り込み方式**で再設計することにした ([ADR 0009](0009-atcoder-login-revel-session-cookie.md) / [要件 062](../requirements/062-atcoder-login-revel-session.md))。これにより案 A (実提出 POST への格上げ) の前提となるセッション基盤 (`internal/atcoder`) が用意される。ただし **login / セッション管理のみが 062 のスコープ**で、案 A の実提出そのものは別途要件化する。
 
+> **追記 3 (2026-11-28):** 案 A を「`test --submit` の置き換え」ではなく、`start` の chat の **別コマンド `:submit`** として実現した ([要件 082](../requirements/082-start-real-submit.md))。Ctrl+S / `test --submit` の提出準備 (コピー + ブラウザ) は残し、実提出は常に y/N 確認を挟む。
+
 ## コンテキスト
 
 `atcoder submit` は「サンプル全通過を確認 → 解答をクリップボードへコピー → 提出ページをブラウザで開く」だけの薄い前準備で、実提出 (POST) はしていなかった (認証を持たない設計のため)。独立コマンドとしての価値が薄く、実体は「test して緑なら提出準備」。

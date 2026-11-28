@@ -112,6 +112,10 @@ not logged in
 - cookie を付けるのは `https://atcoder.jp` 宛のリクエストだけ (`meta set --url` で別ホストを指定しても送らない)。
 - 未ログインで要ログインのページを取りに行くと、`/login` へのリダイレクトを検出して「`atcoder login` でブラウザの REVEL_SESSION を取り込んでください」と案内して exit 1。ログイン済みでも同じになったら、セッションが期限切れなので取り込み直す。
 
+## 提出する
+
+ログイン済みなら `start` の chat の `:submit` で AtCoder へ実際に提出できる (確認 `[y/N]` あり。[start.md](start.md) / [要件 082](../requirements/082-start-real-submit.md))。
+
 ## セッションが切れたら
 
 保存した cookie は時間が経つと失効する。失効すると、問題ページの取得などは「再ログインしてください」と案内する。`atcoder login --status --check` で事前に有効性を確認でき、切れていたらブラウザで新しい `REVEL_SESSION` をコピーして `atcoder login` し直す。
