@@ -22,7 +22,7 @@ import (
 //	builder    : ケースビルダー (input/expected の textarea 2 ペイン)。
 //	recordEdit : solve-stat の全画面編集フォーム (:record edit。要件 066)。
 //	scroll     : scrollback スクロール専用 (素キー j/k/d/u/f/b/g/G、:q で退出。要件 071)。
-//	problem    : 問題文の全画面ビューア (:problem。入力例を選んで実行。要件 080)。
+//	problem    : 問題文の全画面ビューア (:problem。要件 080 / 081)。
 type chatMode int
 
 const (
@@ -840,7 +840,7 @@ func (m *chatModel) showCheat() {
 		"  :set verify|noverify  ライブ検証 on/off",
 		"  :pp                   [DEBUG] の valid JSON を整形表示 (:set pp|nopp)",
 		"  :open                 現在の問題ページをブラウザで開く",
-		"  :problem              問題文を表示 (n/N で入力例を選び Enter で実行)",
+		"  :problem              問題文を表示 (j/k でスクロール、q で閉じる)",
 		"  :replay               直近に流した入力 (手入力 / :test ケース) を再送 + 再検証",
 		"  :meta [url|time_limit [値]]  meta の url / time_limit を表示・編集",
 		"  :meta fetch           url からサンプル + Time Limit を再取得",

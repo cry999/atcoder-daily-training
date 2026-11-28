@@ -63,7 +63,7 @@ https://atcoder.jp/contests/abc457/tasks/abc457_a
 
 ### chat `:problem`
 
-> [要件 080](080-problem-view-run-sample.md) でページャから chat 内蔵ビューア (入力例の実行つき) に置き換えた。
+> [要件 080](080-problem-viewer.md) でページャから chat 内蔵ビューアに置き換えた。
 
 - `start` / `test --interactive` の command モードで `:problem` を実行すると、`statement.md` を用意 (未キャッシュなら非同期に fetch) し、ページャを前面起動する (Ctrl+E のエディタと同じく端末を一時的に明け渡す)。閉じると chat に戻る。
 - 取得失敗はエラー行 1 本を出し、chat は継続する。

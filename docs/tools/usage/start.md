@@ -139,7 +139,7 @@ atcoder start abc457 --task d
 ## 注意
 
 - **開催中のコンテスト**の問題は AtCoder にログインしないと取得できない。事前に `atcoder login` しておけば、サンプル・問題文の取得に自動でセッションが使われる ([login.md](login.md) / [要件 078](../requirements/078-fetch-with-session.md))。
-- 問題文は chat の `:problem` で読める。`n`/`N` で入力例を選んで `Enter` で実行できる ([problem.md](problem.md) / [要件 080](../requirements/080-problem-view-run-sample.md))。
+- 問題文は chat の `:problem` で読める ([problem.md](problem.md) / [要件 080](../requirements/080-problem-viewer.md))。
 - **端末 (TTY) が必要**。パイプ/リダイレクト先では `exit 2` で拒否される (分割画面 TUI 前提)。
 - 既存の解答ファイルは**上書きしない** (提出コードを壊さない)。`--refresh` はキャッシュのみ対象。
 - 生成されるのは現状**空ファイル**。テンプレート流し込みは将来 (ロードマップ H) で差し替え予定。

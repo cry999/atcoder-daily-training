@@ -102,7 +102,7 @@ func pagerArgv(pagerEnv string, lookPath func(string) (string, error)) []string 
 
 // chatProblemFunc は chat の :problem フック (要件 079 / 080)。statement.md を用意し (未キャッシュ
 // なら取得。chat から非同期に呼ばれるので進捗は出さない)、本文行を返す。chat はそれを内蔵
-// ビューアで開き、入力例を選んで実行できる。
+// ビューアで開く。
 func chatProblemFunc(contest, task string) ui.ProblemFunc {
 	return func() ui.ProblemPlan {
 		path, err := testexec.EnsureStatement(testexec.NewSummaryReporter(), contest, task, false)

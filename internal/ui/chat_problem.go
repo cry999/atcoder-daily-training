@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"fmt"
-
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -61,18 +59,13 @@ func (m *chatModel) problemBodyHeight() int {
 	return h
 }
 
-// updateProblem は modeProblem のキー処理。閉じる / 入力例の実行 (:test NN) を捌く (要件 080)。
+// updateProblem は modeProblem のキー処理。スクロールし、q / Esc で chat に戻る (要件 080)。
 func (m *chatModel) updateProblem(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	act := m.problem.handleKey(msg, m.problemBodyHeight())
-	if !act.close {
+	if !m.problem.handleKey(msg, m.problemBodyHeight()) {
 		return m, nil
 	}
 	m.problem = nil
 	m.mode = modeInsert
-	if act.run > 0 {
-		// 入力例 N は tests/NN.in と同じ順序で保存されている (同じ HTML から抽出)。
-		return m.execTest(fmt.Sprintf("%02d", act.run))
-	}
 	m.addInfoLine("(問題文を閉じました)")
 	m.refreshViewport()
 	return m, nil

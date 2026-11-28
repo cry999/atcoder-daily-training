@@ -2,7 +2,7 @@
 
 ## 概要
 
-問題文ビューア (chat `:problem`、[要件 080](080-problem-view-run-sample.md)) と `atcoder problem` の端末表示を、自前の簡易装飾 (見出しの太字・コードの減光) から **Charm の Markdown レンダラ [glamour](https://github.com/charmbracelet/glamour)** による描画に置き換え、見出し・リスト・コードブロック・表・強調を色付きで読みやすくする。
+問題文ビューア (chat `:problem`、[要件 080](080-problem-viewer.md)) と `atcoder problem` の端末表示を、自前の簡易装飾 (見出しの太字・コードの減光) から **Charm の Markdown レンダラ [glamour](https://github.com/charmbracelet/glamour)** による描画に置き換え、見出し・リスト・コードブロック・表・強調を色付きで読みやすくする。
 
 ## 背景・目的
 
@@ -17,7 +17,6 @@
 | 折り返し | glamour の語単位の折り返しは使わない (`WithWordWrap(0)`)。空白の無い日本語の段落を折り返せないため、描画後に ANSI を保ったまま表示幅で hard wrap し、続きの行は字下げ・箇条書き記号の分だけ下げる |
 | 数式 | `$...$` をインラインコードに変換してから描画する (変数が目立ち、`C[i][j]` や `*` が Markdown として解釈されない)。`statement.md` 自体は `$...$` のまま |
 | スタイル | `$GLAMOUR_STYLE` (dark / light / dracula / tokyo-night / notty / JSON のパス) を優先。未設定なら chat は `dark` (TUI 実行中は端末への背景色問い合わせを避ける)、`atcoder problem` は `auto` |
-| 入力例の検出 | 描画後の行から ANSI を除き、行全体が `## 入力例 N` / `Sample Input N` の見出しである行を拾う (本文中の「入力例 1 では」は拾わない) |
 | 失敗時 | glamour の描画に失敗したら素の Markdown を折り返して表示する |
 | `atcoder problem` | 端末では描画済みの本文をページャの stdin に流す (幅は端末幅、最大 100)。パイプ先・`--no-pager` は従来どおり素の Markdown |
 

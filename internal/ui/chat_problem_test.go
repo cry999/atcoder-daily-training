@@ -3,7 +3,6 @@ package ui
 import (
 	"bytes"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -60,60 +59,40 @@ func TestProblemCommandOpensViewer(t *testing.T) {
 	}
 }
 
-// n で入力例を選び、Enter で :test NN として実行する。数字キーは直接実行。
-func TestProblemViewerRunsSample(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		keys []string
-		want string
-	}{
-		{"n n enter → 入力例 2", []string{"n", "n", "enter"}, "100 100\n"},
-		{"N from unselected then enter", []string{"G", "N", "enter"}, "100 100\n"},
-		{"digit 1", []string{"1"}, "2 3\n"},
-		{"t runs first visible", []string{"t"}, "2 3\n"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			taskDir := t.TempDir()
-			writeCase(t, filepath.Join(taskDir, "tests"), "01", "2 3\n", "5\n")
-			writeCase(t, filepath.Join(taskDir, "tests"), "02", "100 100\n", "200\n")
-			var stdin bytes.Buffer
-			calls := 0
-			m := initialChatModel(ChatHeader{
-				TaskDir: taskDir,
-				Problem: func() ProblemPlan { return ProblemPlan{Lines: sampleStatement} },
-			}, spawnToBuf(&stdin, &calls))
-			m.Update(tea.WindowSizeMsg{Width: 80, Height: 40})
-			_, cmd := m.execCommand(parseCommand("problem"))
-			m.Update(cmd())
-			m.View() // 幅で行を組む (実際の描画と同じ順序)
-			for _, k := range tc.keys {
-				m.Update(pvKey(k))
-			}
-			if m.mode != modeInsert || m.problem != nil {
-				t.Fatalf("running a sample should close the viewer (mode=%d)", m.mode)
-			}
-			if calls != 1 || stdin.String() != tc.want {
-				t.Fatalf("spawn calls=%d stdin=%q, want 1 / %q", calls, stdin.String(), tc.want)
-			}
-		})
+// ビューアはスクロールでき、閉じると insert に戻る。Enter / 数字キーでは何も実行しない。
+func TestProblemViewerScrollAndClose(t *testing.T) {
+	lines := []string{"# Long"}
+	for i := 0; i < 100; i++ {
+		lines = append(lines, "", "段落")
 	}
-}
-
-func TestProblemViewerNoSample(t *testing.T) {
-	m := openProblem(t, ChatHeader{
-		Problem: func() ProblemPlan { return ProblemPlan{Lines: []string{"# X", "本文"}} },
-	})
+	calls := 0
+	var stdin bytes.Buffer
+	m := initialChatModel(ChatHeader{
+		Problem: func() ProblemPlan { return ProblemPlan{Lines: lines} },
+	}, spawnToBuf(&stdin, &calls))
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	_, cmd := m.execCommand(parseCommand("problem"))
+	m.Update(cmd())
 	m.View()
+	for _, k := range []string{"j", "d", "G"} {
+		m.Update(pvKey(k))
+	}
+	if m.problem.top == 0 || !strings.Contains(ansi.Strip(m.View()), "[Bot]") {
+		t.Fatalf("G should scroll to the bottom (top=%d)", m.problem.top)
+	}
+	m.Update(pvKey("g"))
+	if m.problem.top != 0 {
+		t.Fatalf("g should scroll to the top (top=%d)", m.problem.top)
+	}
+	before := calls
 	m.Update(pvKey("enter"))
-	if m.mode != modeProblem {
-		t.Fatal("enter without samples should stay in the viewer")
+	m.Update(pvKey("1"))
+	if m.mode != modeProblem || calls != before {
+		t.Fatalf("enter / digits must not run anything (mode=%d calls=%d)", m.mode, calls)
 	}
-	if !strings.Contains(ansi.Strip(m.View()), "入力例がありません") {
-		t.Fatalf("expected note in footer:\n%s", m.View())
-	}
-	m.Update(pvKey("9"))
-	if !strings.Contains(ansi.Strip(m.View()), "入力例 9 はありません") {
-		t.Fatal("expected missing-sample note")
+	m.Update(pvKey("esc"))
+	if m.mode != modeInsert || m.problem != nil {
+		t.Fatal("esc should close the viewer")
 	}
 }
 
@@ -143,20 +122,16 @@ func TestProblemCommandUnavailable(t *testing.T) {
 	}
 }
 
-// glamour 描画後の行から入力例の見出しを拾い、全行を表示幅以下に折り返す (要件 081)。
-// 本文中の「入力例 1 では」のような言及は見出しとして拾わない。
+// glamour 描画後の全行を表示幅以下に折り返す (要件 081)。
 func TestProblemViewLayoutWraps(t *testing.T) {
-	v := newProblemView([]string{strings.Repeat("あ", 30), "", "入力例 1 では 2 を出力します。", "", "## 入力例 3", "", "```", "1", "```"}, "notty")
+	v := newProblemView([]string{strings.Repeat("あ", 30), "", "## 入力例 1", "", "```", "1", "```"}, "notty")
 	v.layout(20)
-	if len(v.sample) != 1 || v.sample[0].num != 3 {
-		t.Fatalf("samples = %+v", v.sample)
-	}
-	if v.sample[0].row < 3 { // 30 全角 = 60 桁は幅 20 で複数行に折り返される
-		t.Fatalf("sample row = %d, want >= 3", v.sample[0].row)
+	if len(v.rows) < 3 {
+		t.Fatalf("rows = %d, want the 60-column paragraph wrapped", len(v.rows))
 	}
 	for _, r := range v.rows {
-		if w := ansi.StringWidth(r.text); w > 20 {
-			t.Fatalf("row %q is %d wide, want <= 20", r.plain, w)
+		if w := ansi.StringWidth(r); w > 20 {
+			t.Fatalf("row %q is %d wide, want <= 20", ansi.Strip(r), w)
 		}
 	}
 }
