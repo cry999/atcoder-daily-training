@@ -1,6 +1,6 @@
 # `atcoder problem` 利用手引
 
-問題文を簡易 Markdown に変換してターミナルで表示する ([要件 079](../requirements/079-problem-statement-markdown.md))。ブラウザに切り替えずに問題文・制約・入出力形式・サンプルを読める。`start` / `test --interactive` の chat では `:problem` で同じ内容をページャで開ける。
+問題文を簡易 Markdown に変換してターミナルで表示する ([要件 079](../requirements/079-problem-statement-markdown.md))。ブラウザに切り替えずに問題文・制約・入出力形式・サンプルを読める。`start` / `test --interactive` の chat では `:problem` で同じ内容を chat 内のビューアで開き、**入力例を選んで Enter でそのまま実行**できる ([要件 080](../requirements/080-problem-view-run-sample.md)。キー操作は [test.md](test.md) の command モード表)。
 
 ## コマンド
 

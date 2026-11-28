@@ -18,7 +18,7 @@ ABC 本番対応に限定されない、`atcoder` ツール全般の改善 TODO�
 > 要件詳細は [`requirements/079-problem-statement-markdown.md`](requirements/079-problem-statement-markdown.md)。利用手引は [`usage/problem.md`](usage/problem.md)。
 
 - 問題ページの HTML を簡易 Markdown に変換して (`internal/statement`) キャッシュの `statement.md` に保存する。サンプル取得時に同じ HTML から書くので追加の取得は無い。
-- `atcoder problem <contest> --task <x>` で表示 (端末ならページャ)、chat では `:problem` でページャを前面起動する。
+- `atcoder problem <contest> --task <x>` で表示 (端末ならページャ)。chat の `:problem` は内蔵ビューアで開き、入力例を選んで `Enter` で `:test NN` として実行できる ([要件 080](requirements/080-problem-view-run-sample.md))。
 - 将来: `--lang en`、色・太字付きのレンダリング。
 
 ## BE. 指定期間の solve-stat 問題別テーブル ✅ DONE
