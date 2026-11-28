@@ -4,7 +4,8 @@
 //
 // 変換は「読める」ことを優先した best-effort:
 //   - h3 / h4 → `##` / `###`、p → 段落、ul / ol → リスト、pre → フェンスコードブロック
-//   - <var> の TeX は `$...$` で囲み、頻出コマンド (\le \times \ldots 等) を Unicode 記号にする
+//   - <var> の TeX は `$...$` で囲み、頻出コマンド (\le \times \ldots 等) を Unicode 記号に、
+//     添字・べき乗・分数などをコード風 (A[i] / 10^(-6) / (a+b)/2) にする (texcode.go、要件 084)
 //   - strong / em / code / a / img / table は対応する Markdown 記法
 package statement
 
@@ -387,31 +388,11 @@ var texWords = map[string]string{
 	"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "lambda": "λ",
 	"mu": "μ", "pi": "π", "sigma": "σ", "theta": "θ", "phi": "φ", "omega": "ω",
 	"oplus": "⊕", "land": "∧", "lor": "∨", "neg": "¬", "forall": "∀", "exists": "∃",
+	"bf": "", "rm": "", "it": "", "tt": "", "limits": "", "nolimits": "",
 }
 
-var (
-	texWrapRe = regexp.MustCompile(`\\(?:mathrm|text|textrm|mathtt|texttt|mathbf|textbf|operatorname)\{([^{}]*)\}`)
-	texCmdRe  = regexp.MustCompile(`\\([A-Za-z]+)`)
-	texSymRe  = regexp.MustCompile(`\\([ ,;:!{}%$#&_|])`)
-)
-
-// texToText は <var> 内の TeX を端末で読みやすいテキストにする (best-effort)。
+// texToText は <var> 内の TeX を端末で読みやすいテキストにする (best-effort)。記号は Unicode に、
+// 添字・べき乗・分数などはコード風 (A[i] / 10^(-6) / (a+b)/c) にする (texcode.go、要件 084)。
 func texToText(s string) string {
-	s = texWrapRe.ReplaceAllString(s, "$1")
-	s = texCmdRe.ReplaceAllStringFunc(s, func(m string) string {
-		if r, ok := texWords[m[1:]]; ok {
-			return r
-		}
-		return m
-	})
-	s = texSymRe.ReplaceAllStringFunc(s, func(m string) string {
-		switch m[1] {
-		case ',', ';', ':', ' ':
-			return " "
-		case '!':
-			return ""
-		}
-		return m[1:]
-	})
-	return strings.TrimSpace(spaceRe.ReplaceAllString(s, " "))
+	return strings.TrimSpace(spaceRe.ReplaceAllString(texCode(s), " "))
 }

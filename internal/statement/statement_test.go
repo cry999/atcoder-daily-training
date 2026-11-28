@@ -23,18 +23,18 @@ func TestToMarkdown(t *testing.T) {
 		"実行時間制限: 2 sec / メモリ制限: 1024 MiB  \nhttps://atcoder.jp/contests/abc460/tasks/abc460_c\n\n" +
 		"配点 : $300$ 点\n\n" +
 		"## 問題文\n\n" +
-		"長さ $N$ の整数列 $A=(A_1,A_2,…,A_N)$ が与えられます。  \n$Q$ 個のクエリに答えてください。**答えは非常に大きくなる**ことがあります。\n\n" +
-		"- タイプ `1`: $Σ_{i=l}^{r} A_i$ を出力する。\n" +
+		"長さ $N$ の整数列 $A=(A[1],A[2],…,A[N])$ が与えられます。  \n$Q$ 個のクエリに答えてください。**答えは非常に大きくなる**ことがあります。\n\n" +
+		"- タイプ `1`: $Σ[i=l..r] A[i]$ を出力する。\n" +
 		"- タイプ `2`:\n" +
 		"  - 入れ子の項目\n\n" +
 		"## 制約\n\n" +
 		"- $1 ≤ N ≤ 2 × 10^5$\n" +
-		"- $0 ≤ A_i < 998244353$\n" +
-		"- $A_i ≠ A_j (i ≠ j)$\n" +
+		"- $0 ≤ A[i] < 998244353$\n" +
+		"- $A[i] ≠ A[j] (i ≠ j)$\n" +
 		"- 入力はすべて整数\n\n" +
 		"## 入力\n\n" +
 		"入力は以下の形式で標準入力から与えられる。\n\n" +
-		"```\nN Q\nA_1 A_2 … A_N\n```\n\n" +
+		"```\nN Q\nA[1] A[2] … A[N]\n```\n\n" +
 		"## 出力\n\n" +
 		"答えを出力せよ。\n\n" +
 		"| x | y |\n| --- | --- |\n| 1 | a\\|b |\n\n" +
@@ -62,12 +62,37 @@ func TestToMarkdownFallbackEnglishAndEmpty(t *testing.T) {
 
 func TestTexToText(t *testing.T) {
 	cases := map[string]string{
-		`1 \le N \le 10^5`:  "1 ≤ N ≤ 10^5",
-		`\mathrm{Yes}`:      "Yes",
-		`\left( a \right)`:  "( a )",
-		`\unknown x`:        `\unknown x`,
-		`\{1,2\}`:           "{1,2}",
-		`A \bmod 998244353`: "A mod 998244353",
+		`1 \le N \le 10^5`:    "1 ≤ N ≤ 10^5",
+		`\mathrm{Yes}`:        "Yes",
+		`\left( a \right)`:    "( a )",
+		`\unknown x`:          `\unknown x`,
+		`\{1,2\}`:             "{1,2}",
+		`A \bmod 998244353`:   "A mod 998244353",
+		`\lbrace 1,2 \rbrace`: "{ 1,2 }",
+
+		// コード風の添字・べき乗・分数・根号 (要件 084)。
+		`1 \leq A_i \leq 10^9`:  "1 ≤ A[i] ≤ 10^9",
+		`A _ i`:                 "A[i]",
+		`C_{S_i, S_j}`:          "C[S[i], S[j]]",
+		`x_{i,j}`:               "x[i,j]",
+		`1101_{(2)}`:            "1101[(2)]",
+		`10^{18}`:               "10^18",
+		`10^{-6}`:               "10^(-6)",
+		`2^{N-1}`:               "2^(N-1)",
+		`(0.9)^{k-i}`:           "(0.9)^(k-i)",
+		`2^{2^N}`:               "2^(2^N)",
+		`\frac{1200}{\sqrt{k}}`: "1200/√k",
+		`\frac{a+b}{2}`:         "(a+b)/2",
+		`\sqrt{N+1}`:            "√(N+1)",
+		`\sum_{i=1}^{N} A_i`:    "Σ[i=1..N] A[i]",
+		`\sum^{N}_{i=1} A_i`:    "Σ[i=1..N] A[i]",
+		`\displaystyle\sum_{i=1}^k (0.9)^{k-i}Q_i`: "Σ[i=1..k] (0.9)^(k-i)Q[i]",
+		`\binom{N}{K}`:               "binom(N, K)",
+		`\max_{1 \leq i \leq N} A_i`: "max[1 ≤ i ≤ N] A[i]",
+		`{\bf X}`:                    "X",
+		`\mathrm{dist}(u, v)`:        "dist(u, v)",
+		`\overline{AB}`:              `\overline{AB}`,
+		`A_{`:                        "A[]",
 	}
 	for in, want := range cases {
 		if got := texToText(in); got != want {
