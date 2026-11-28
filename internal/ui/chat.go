@@ -338,6 +338,7 @@ type chatModel struct {
 	lastTest          *testReplay     // 直近に :test で流したサンプルケース。:replay が「直近の操作」として再送 + 再検証する (今回の起動内でのみ保持。要件 048)
 	lastOpWasTest     bool            // 直近の「再生対象となる操作」が :test ケースなら true、手入力なら false。:replay が手入力/テストを判定する手がかり。:replay 自身はこれを変えない (連続 :replay で対象が遡らないように。要件 048 / バグ報告)
 
+	problem  *problemView     // 非 nil なら :problem の問題文ビューアを開いている (modeProblem。要件 080)
 	editForm *recordEditModel // 非 nil なら :record edit の全画面編集フォームを開いている (modeRecordEdit。要件 066)
 }
 
@@ -752,6 +753,8 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateRecordEdit(msg)
 		case modeScroll:
 			return m.updateScroll(msg)
+		case modeProblem:
+			return m.updateProblem(msg)
 		}
 		// 複数行ペースト (bracketed paste): 各改行を Enter 扱いで完全行を逐次送信し、
 		// 末尾の未改行テキストは入力欄に残す (要件 034)。改行を含まない通常ペースト・
@@ -994,12 +997,8 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.refreshViewport()
 		return m, nil
 	case problemReadyMsg:
-		// :problem (要件 079) の準備完了。ページャを前面起動するか、本文 / err 行を積む。
-		cmd := m.applyProblemReady(msg)
-		m.refreshViewport()
-		return m, cmd
-	case problemDoneMsg:
-		m.applyProblemDone(msg)
+		// :problem (要件 079 / 080) の準備完了。問題文ビューアを開くか err 行を積む。
+		m.applyProblemReady(msg)
 		m.refreshViewport()
 		return m, nil
 	case genDoneMsg:
@@ -1021,6 +1020,10 @@ func (m *chatModel) View() string {
 	// 「子は裏で生かしたまま画面を占有」。要件 066)。
 	if m.mode == modeRecordEdit && m.editForm != nil {
 		return strings.Join([]string{m.renderHeader(), m.editForm.View()}, "\n")
+	}
+	// :problem の問題文ビューアも同様にヘッダ直下を占有する (要件 080)。
+	if m.mode == modeProblem && m.problem != nil {
+		return strings.Join([]string{m.renderHeader(), m.problem.view(m.width, m.problemBodyHeight())}, "\n")
 	}
 	// ケースビルダーを開いている間 (builder / builder 付き command) は、その画面を
 	// ヘッダの下に重ねて出す (子の出力は止めず裏で流れ続けるが画面はビルダー優先)。
