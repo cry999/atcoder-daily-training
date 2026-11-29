@@ -278,3 +278,34 @@ func TestStatusWatchNoDuplicate(t *testing.T) {
 		t.Fatalf("duplicate watch: %d", len(m.statusWatches))
 	}
 }
+
+// 追跡フックが揃っていれば Ctrl+S も :submit と同じく提出を待って判定を追跡する (要件 085)。
+func TestCtrlSTracksLikeSubmit(t *testing.T) {
+	h := &watchHooks{check: SubmitCheck{Clean: true}, ids: []string{"100", "100", "101"}}
+	m := newWatchChat(h)
+	if !strings.Contains(m.input.Placeholder, "Ctrl+S で提出 (判定を追跡)") {
+		t.Fatalf("placeholder=%q", m.input.Placeholder)
+	}
+	m, cmd := ctrlS(m)
+	if cmd == nil || m.submitWatch != submitWatchPreparing || m.submitChecking {
+		t.Fatalf("Ctrl+S must start the :submit flow; state=%d checking=%v", m.submitWatch, m.submitChecking)
+	}
+	m.Update(cmd())
+	if h.submitted != 1 || m.submitWatch != submitWatchWaiting {
+		t.Fatalf("submitted=%d state=%d", h.submitted, m.submitWatch)
+	}
+	pollUntilIdle(t, m)
+	if !hasInfo(m, "新しい提出: https://atcoder.jp/contests/abc460/submissions/101") {
+		t.Fatalf("#101 must be tracked; msgs=%v", m.msgs)
+	}
+}
+
+// Ctrl+S でも準備中の再入は弾き、待機中の打ち直しは基準を引き継ぐ。
+func TestCtrlSRefusedWhilePreparing(t *testing.T) {
+	h := &watchHooks{check: SubmitCheck{Clean: true}, ids: []string{"100"}}
+	m := newWatchChat(h)
+	m, _ = ctrlS(m)
+	if m, c := ctrlS(m); c != nil || !hasInfo(m, "(提出準備中です)") {
+		t.Fatalf("second Ctrl+S during prep must be refused; msgs=%v", m.msgs)
+	}
+}

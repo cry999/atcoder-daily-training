@@ -365,6 +365,9 @@ func initialChatModel(header ChatHeader, spawn Spawner) *chatModel {
 	submitHint := ""
 	if header.Submit != nil {
 		submitHint = "  /  Ctrl+S で提出準備"
+		if header.LatestSubmission != nil && header.SubmissionStatus != nil {
+			submitHint = "  /  Ctrl+S で提出 (判定を追跡)"
+		}
 	}
 	ti := textinput.New()
 	ti.Placeholder = "Enter で送信  /  Ctrl+C で中断・再起動  /  Ctrl+D でリセット・2回で終了" + submitHint + "  /  Ctrl+Z でサスペンド"
@@ -836,8 +839,15 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyCtrlS:
 			// Ctrl+S = 提出準備 (test --submit 相当: 解答コピー + 提出ページ起動)。
 			// 子は kill せず chat に留まる。結果は画面内の 1 行で示す (stdout には書かない)。
+			// 判定追跡のフックが揃っている画面 (start) では :submit と同じく、ブラウザでの
+			// 提出を待って判定を追跡する (要件 085)。揃っていなければ提出準備だけ。
 			// 提出前チェックがあると submitPrep は非同期実行用の tea.Cmd を返すので発行する。
-			scmd := m.submitPrep()
+			var scmd tea.Cmd
+			if m.canSubmitWatch() {
+				scmd = m.startSubmitWatch()
+			} else {
+				scmd = m.submitPrep()
+			}
 			m.refreshViewport()
 			if scmd != nil {
 				return m, scmd

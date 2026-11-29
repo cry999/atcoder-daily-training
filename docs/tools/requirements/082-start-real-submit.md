@@ -74,3 +74,5 @@
 - AtCoder の人間確認 (Turnstile) は突破しない。提出は必ずブラウザで人が行う。
 - 待機中の問い合わせは 3 秒間隔・最長 10 分 (約 200 回) に抑える。
 - テストは実 AtCoder に触れない。cookie は表示・ログに出さない。
+
+> 追記: `start` の Ctrl+S も `:submit` と同じ動きにした ([要件 085](085-start-ctrl-s-track.md))。

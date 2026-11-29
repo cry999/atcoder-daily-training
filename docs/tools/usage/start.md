@@ -38,7 +38,7 @@ atcoder start <contest> --task <task> [--until-pass] [--refresh] [--restart] [-s
 
 ### 提出して判定を追跡する (`:submit`)
 
-chat の command モードで `:submit` を打つと、提出準備をしてブラウザでの提出を待ち、その提出の判定を chat で追跡する ([要件 082](../requirements/082-start-real-submit.md))。判定の追跡には `atcoder login` が要る。
+chat の command モードで `:submit` を打つか `Ctrl+S` を押すと、提出準備をしてブラウザでの提出を待ち、その提出の判定を chat で追跡する ([要件 082](../requirements/082-start-real-submit.md))。判定の追跡には `atcoder login` が要る。
 
 AtCoder の提出フォームには Cloudflare の人間確認 (Turnstile) があるため、**提出そのものはブラウザで行う** (CLI からは送信しない)。
 
@@ -57,7 +57,7 @@ AtCoder の提出フォームには Cloudflare の人間確認 (Turnstile) が�
 
 `:status` は、この問題への**自分の最新の提出**を探して同じように追跡する。問題を移動すると、移動前の追跡・待機は止まる。
 
-- `Ctrl+S` は従来どおり「クリップボードへコピー + 提出ページをブラウザで開く」(提出準備) だけで、追跡はしない。
+- `Ctrl+S` も `:submit` と同じ動きをする ([要件 085](../requirements/085-start-ctrl-s-track.md))。`test --interactive` 単体の chat では、従来どおり提出準備 (コピー + ブラウザ) だけで追跡はしない。
 
 ### キー操作
 
@@ -66,7 +66,7 @@ AtCoder の提出フォームには Cloudflare の人間確認 (Turnstile) が�
 | 文字入力 + `Enter` | 下ペインの chat に送信 (子の stdin へ)。**複数行ペースト**は各行を順に送信 |
 | `↑` / `↓` | chat の入力履歴 |
 | `PageUp` / `PageDown` | 下ペイン chat を**スクロールモード**に切り替えて scrollback を 1 ページ上下にスクロール (要件 [071](../requirements/071-chat-scroll-mode.md))。スクロールモードでは `j`/`k` (行)・`d`/`u` (半ページ)・`f`/`b` (ページ)・`g`/`G` (先頭/末尾) で移動し、`:q` (または `:quit`) で抜けて最新行へ戻る。上にスクロール中は出力が来ても引き戻されない。scrollback が 1 画面に収まらないときは**右端にスクロールバー** (track `│` + thumb `█`) が出て現在地を示す (要件 [056](../requirements/056-chat-scrollbar.md)) |
-| `Ctrl+S` | **提出準備** (`test --submit` 相当: 解答をクリップボードへコピー + 提出ページをブラウザで起動)。子は止めず chat に留まり、結果を 1 行表示。**実提出 (POST) はしない** |
+| `Ctrl+S` | **提出 + 判定追跡** (`:submit` と同じ): サンプル確認 → 解答をクリップボードへコピー + 提出ページをブラウザで起動 → ブラウザでの提出を待って判定を追跡。子は止めず chat に留まる。**CLI から実提出 (POST) はしない** |
 | `Ctrl+G` | **詳細表示**: 上ペイン (watch) を下方向に拡張し、サンプル判定の**失敗ケース (WA/TLE/RE) の diff** (期待 vs 実際、RE は stderr) を表示 (chat ペインは縮んで下に残る)。もう一度 `Ctrl+G` か `Esc` で戻る。`PageUp`/`PageDown`/`↑`/`↓` でスクロール。AC は省略 ([要件 036](../requirements/036-start-watch-detail-view.md)) |
 | `Ctrl+E` | **解答ファイルをエディタで開く** ([要件 038](../requirements/038-start-edit-in-editor.md))。nvim の `:terminal` 内 (`$NVIM` 在り) なら**親 nvim に送る**: 既定は現在のウィンドウで開いてタブを再利用 (`--remote`)、`editor_nvim_remote = tab` なら問題ごとに新規タブ (`--remote-tab`)。いずれも新しい nvim を起動せずネスト回避 ([要件 041](../requirements/041-edit-nvim-remote-reuse.md))。nvim 外なら `editor` (config) / `$EDITOR` / `nvim` を一時的に前面起動し、終了で分割画面に戻る。ファイルは開くだけ |
 | `Ctrl+D` (2 回連続) | 全体を終了 (exit 0)。1 回目はプログラムのリセット (子を再起動)、間に他キーで連続カウントは戻る |
@@ -74,7 +74,7 @@ AtCoder の提出フォームには Cloudflare の人間確認 (Turnstile) が�
 | `Ctrl+Z` | **サスペンド** (SIGTSTP): プロセスをシェルのジョブとして一時停止。`fg` で再開・`jobs` で一覧。解答の子も含めプロセスグループごと停止する。通常表示・詳細表示中のどちらでも有効 ([要件 058](../requirements/058-chat-ctrl-z-suspend.md)) |
 | (解答を保存) | 上ペイン (watch) を自動再判定 + 下ペインの chat を最新コードで reload |
 
-> `Ctrl+S` の提出準備は**サンプル全通過を待たない** (`test --submit` のゲートと違い、対話中はバッチ判定が走っていないため)。提出前に確認したいときは上ペインのサンプル結果を見るか、一度抜けて `atcoder test <contest> --task <task> --submit` を使う。
+> `Ctrl+S` / `:submit` は**サンプル全通過を待たない** (`test --submit` のゲートと違い、対話中はバッチ判定が走っていないため。リスクがあれば y/N で確認する)。提出前に確認したいときは上ペインのサンプル結果を見るか、一度抜けて `atcoder test <contest> --task <task> --submit` を使う。
 
 `start` は `new` (ファイル用意) と watch (サンプル自動判定) と chat (対話) を**1 画面に合成**した薄いコマンドで、新しい判定・実行ロジックは持たない。
 

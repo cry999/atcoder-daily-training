@@ -47,14 +47,26 @@ type submitWatchPollMsg struct {
 	err     error
 }
 
-// execSubmitWatch は :submit を処理する。準備を非同期に始める。
+// canSubmitWatch は提出 + 判定追跡のフックが揃っているか。揃っていれば Ctrl+S も
+// :submit と同じ動き (提出準備 → ブラウザ提出待ち → 判定追跡) になる。
+func (m *chatModel) canSubmitWatch() bool {
+	return m.header.Submit != nil && m.header.LatestSubmission != nil && m.header.SubmissionStatus != nil
+}
+
+// execSubmitWatch は :submit を処理する。command モードから戻って準備を始める。
 func (m *chatModel) execSubmitWatch() tea.Cmd {
 	m.returnFromCommand()
-	if m.header.Submit == nil || m.header.LatestSubmission == nil || m.header.SubmissionStatus == nil {
+	if !m.canSubmitWatch() {
 		m.addInfoLine("(提出と結果の追跡はこの画面では使えません。Ctrl+S で提出準備できます)")
 		m.refreshViewport()
 		return nil
 	}
+	return m.startSubmitWatch()
+}
+
+// startSubmitWatch は提出準備 + 追跡を非同期に始める (:submit と Ctrl+S の共通入口)。
+// 呼び出し側で canSubmitWatch を確認しておくこと。
+func (m *chatModel) startSubmitWatch() tea.Cmd {
 	if m.submitWatch == submitWatchPreparing || m.submitWatch == submitWatchConfirming || m.submitChecking || m.submitConfirm {
 		// Ctrl+S の提出準備中も弾く (準備が二重に走り、y/N が重なるのを防ぐ)。
 		m.addInfoLine("(提出準備中です)")

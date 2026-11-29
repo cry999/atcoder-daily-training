@@ -10,7 +10,7 @@ ABC 本番対応に限定されない、`atcoder` ツール全般の改善 TODO�
 
 > 要件詳細は [`requirements/082-start-real-submit.md`](requirements/082-start-real-submit.md)。利用手引は [`usage/start.md`](usage/start.md) の「提出して判定を追跡する」節。
 
-- `start` の chat の `:submit` で、Ctrl+S と同じ提出準備 (サンプル確認 → コピー + ブラウザ) → ブラウザで提出された新しい提出を検知 → ジャッジ結果を追跡。Ctrl+S (提出準備のみ) は従来どおり。
+- `start` の chat の `:submit` で、Ctrl+S と同じ提出準備 (サンプル確認 → コピー + ブラウザ) → ブラウザで提出された新しい提出を検知 → ジャッジ結果を追跡。`start` では Ctrl+S も同じ動き ([要件 085](requirements/085-start-ctrl-s-track.md))。`test --interactive` の chat の Ctrl+S は提出準備のみ。
 - 当初の直接 POST による実提出は、提出フォームが Cloudflare Turnstile (人間確認) で保護されていて CLI から送れないため撤去した (突破はしない)。config `submit_language` も削除 (設定ファイルに残っていても無視される。`config unset` では消せないので、消すならファイルを直接編集する)。
 - ジャッジ結果は状態 JSON をポーリングし chat の 1 行を更新、`:status` で最新の提出も確認できる ([要件 083](requirements/083-start-submission-status.md))。
 
