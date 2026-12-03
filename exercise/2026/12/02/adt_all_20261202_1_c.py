@@ -1,0 +1,5 @@
+N = int(input())
+(*A,) = map(int, input().split())
+first = max(A)
+second = max(filter(lambda x: x != first, A))
+print(second)
