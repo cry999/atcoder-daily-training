@@ -7,6 +7,8 @@
 //   - <var> の TeX は `$...$` で囲み、頻出コマンド (\le \times \ldots 等) を Unicode 記号に、
 //     添字・べき乗・分数などをコード風 (A[i] / 10^(-6) / (a+b)/2) にする (texcode.go、要件 084)
 //   - strong / em / code / a / img / table は対応する Markdown 記法
+//   - AtCoder が LLM 対策で問題文に挟むダミー URL (https://atcoder.jp/r/...) を含む行は除去する
+//     (問題の内容とは無関係な誘導リンクなので、表示やキャッシュに持ち込まない)
 package statement
 
 import (
@@ -33,7 +35,7 @@ func ToMarkdown(doc *html.Node, url string) string {
 	if root == nil {
 		return ""
 	}
-	body := strings.Join(renderBlocks(root), "\n\n")
+	body := strings.Join(StripDummyLinks(renderBlocks(root)), "\n\n")
 	if strings.TrimSpace(body) == "" {
 		return ""
 	}
@@ -339,7 +341,16 @@ func renderInline(n *html.Node) string {
 		return "![" + htmlquery.SelectAttr(n, "alt") + "](" + htmlquery.SelectAttr(n, "src") + ")"
 	case atom.Script, atom.Style:
 		return ""
-	case atom.Span, atom.A, atom.Button:
+	case atom.A:
+		// ダミー URL へのリンクは、リンク文字列が URL でなくても行ごと落とせるよう目印にする。
+		if isDummyURL(htmlquery.SelectAttr(n, "href")) {
+			return dummyMark
+		}
+		if strings.Contains(" "+htmlquery.SelectAttr(n, "class")+" ", " btn ") {
+			return ""
+		}
+		return inlineChildren(n)
+	case atom.Span, atom.Button:
 		// 見出し横の Copy ボタン等 (class に btn を含む UI 部品) は本文ではない。
 		if strings.Contains(" "+htmlquery.SelectAttr(n, "class")+" ", " btn ") {
 			return ""
@@ -355,6 +366,42 @@ func renderInline(n *html.Node) string {
 		}
 		return s
 	}
+}
+
+// dummyMark はダミー URL へのリンク (<a href="/r/...">) を置いた目印。StripDummyLinks が行ごと落とす。
+const dummyMark = "\x00DUMMY\x00"
+
+// dummyHrefRe / dummyTextRe は AtCoder の LLM 対策ダミー URL (https://atcoder.jp/r/<token>)。
+// href は相対 (/r/...) もあり得る。本文中は絶対 URL のテキストとして現れる。
+var (
+	dummyHrefRe = regexp.MustCompile(`^(?:https?://(?:www\.)?atcoder\.jp)?/r/`)
+	dummyTextRe = regexp.MustCompile(`(?:https?://)?(?:www\.)?atcoder\.jp/r/`)
+)
+
+func isDummyURL(href string) bool { return dummyHrefRe.MatchString(strings.TrimSpace(href)) }
+
+// StripDummyLinks は各ブロックから、ダミー URL (atcoder.jp/r/...) を含む行を取り除く。
+// 行がすべて消えたブロックは捨てる。Markdown 化した問題文と、入力生成用の生セクションの両方で使う。
+func StripDummyLinks(blocks []string) []string {
+	var out []string
+	for _, b := range blocks {
+		if !strings.Contains(b, dummyMark) && !dummyTextRe.MatchString(b) {
+			out = append(out, b)
+			continue
+		}
+		var keep []string
+		for _, l := range strings.Split(b, "\n") {
+			if strings.Contains(l, dummyMark) || dummyTextRe.MatchString(l) {
+				continue
+			}
+			keep = append(keep, l)
+		}
+		// 段落内改行 (行末スペース 2 つ) で終わる最終行が残ったら末尾を整える。
+		if t := strings.TrimRight(strings.Join(keep, "\n"), " \n"); strings.TrimSpace(t) != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 var spaceRe = regexp.MustCompile(`[ \t\r\n]+`)
@@ -378,7 +425,8 @@ func collapseInline(s string) string {
 //
 //	1: 記号の置換のみ (要件 079)
 //	2: 添字・べき乗・分数などをコード風に (要件 084)
-const FormatVersion = 2
+//	3: LLM 対策のダミー URL (atcoder.jp/r/...) を含む行を除去
+const FormatVersion = 3
 
 // texWords は TeX コマンド → 端末向けの置換。未知のコマンドはそのまま残す。
 var texWords = map[string]string{

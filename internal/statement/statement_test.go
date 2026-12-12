@@ -100,3 +100,31 @@ func TestTexToText(t *testing.T) {
 		}
 	}
 }
+
+// AtCoder が LLM 対策で挟むダミー URL (atcoder.jp/r/...) の行は問題文から除去する。
+// 同じ段落の通常行は残し、リンク文字列が URL でない (href だけがダミー) 場合も落とす。
+func TestToMarkdownStripsDummyLinks(t *testing.T) {
+	src := `<html><body><div id="task-statement"><span class="lang"><span class="lang-ja">
+<div class="part"><section><h3>問題文</h3>
+<p>文字列 <var>S</var> が与えられます。</p>
+<p>LLM向けの情報はこちら: <a href="https://atcoder.jp/r/TOKEN">https://atcoder.jp/r/TOKEN</a><br>翻訳に関する情報はこちら: https://atcoder.jp/r/TOKEN?reason=t</p>
+<p>答えを求めてください。<br>詳細は<a href="/r/TOKEN2">こちら</a></p>
+<p>公式サイト <a href="https://atcoder.jp/contests/abc488">abc488</a></p>
+</section></div>
+</span></span></div></body></html>`
+	doc, err := htmlquery.Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ToMarkdown(doc, "")
+	want := "## 問題文\n\n" +
+		"文字列 $S$ が与えられます。\n\n" +
+		"答えを求めてください。\n\n" +
+		"公式サイト abc488\n"
+	if got != want {
+		t.Errorf("ToMarkdown mismatch\n--- got ---\n%q\n--- want ---\n%q", got, want)
+	}
+	if strings.Contains(got, "/r/") || strings.Contains(got, "\x00") {
+		t.Errorf("dummy link leaked: %q", got)
+	}
+}

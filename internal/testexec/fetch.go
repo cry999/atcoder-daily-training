@@ -268,6 +268,8 @@ func sectionText(h *html.Node) string {
 
 func normalizeSection(s string) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
+	// 節に LLM 対策のダミー URL 行が紛れていても gen.toml へ持ち込まない。
+	s = strings.Join(statement.StripDummyLinks([]string{s}), "")
 	return strings.Trim(s, "\n ")
 }
 
