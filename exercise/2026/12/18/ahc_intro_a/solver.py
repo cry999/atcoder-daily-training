@@ -8,6 +8,15 @@ OFFSET = 10**6
 D = int(input())
 (*C,) = map(int, input().split())
 S = [list(map(int, input().split())) for _ in range(D)]
+rank_per_day = [
+    sorted(range(26), key=lambda i: S[d][i], reverse=True) for d in range(D)
+]
+for d in range(D):
+    r = rank_per_day[d]
+
+    # その日のスコアで上位 13 種類かつトップスコアの 80 % 以上のものだけ候補に残す
+    while S[d][r[0]] * 4 > S[d][r[-1]] * 5:
+        rank_per_day[d].pop()
 
 SUM_C = sum(C)
 
@@ -45,7 +54,7 @@ class State:
         self._check_day = 5
 
     def legal_actions(self) -> list[int]:
-        return list(range(26))
+        return rank_per_day[self._day][:13]
 
     def advance(self, action: int) -> "State":
         next_state = self._copy()
@@ -86,7 +95,7 @@ class State:
         return state
 
 
-BEAM_WIDTH = 300
+BEAM_WIDTH = 1000
 
 
 def solve(state: State) -> list[int]:
