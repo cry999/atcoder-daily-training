@@ -6,6 +6,13 @@ ABC 本番対応に限定されない、`atcoder` ツール全般の改善 TODO�
 > 各機能の what / how は要件定義 [`requirements/NNN-*.md`](requirements/)、why (採用理由・却下案・トレードオフ) は決定記録 [`decisions/`](decisions/)、使い方は利用手引 (`docs/tools/usage/*.md`) を参照。
 
 
+## BJ. `:record edit` 完了時の自動 commit (`record.autocommit`) ✅ DONE
+
+> 要件詳細は [`requirements/086-record-edit-autocommit.md`](requirements/086-record-edit-autocommit.md)。利用手引は [`usage/record.md`](usage/record.md) の「完了時の自動 commit」節。
+
+- config `record.autocommit = true` のとき、chat の `:record edit` で完了状態 (solved_at・ac・editorial・5 軸すべて記録済み) を保存すると解答ファイル 1 本を commit する。件名 `exercise: <task_id> <AC|noAC> <時間> (目標 …, ±差)`、本文に記録の詳細。
+- 将来: `:record ac …` / CLI `record` / `record edit` でも発火させるか。
+
 ## BI. start からの提出 + 判定追跡 (`:submit`) と結果確認 (`:status`) ✅ DONE
 
 > 要件詳細は [`requirements/082-start-real-submit.md`](requirements/082-start-real-submit.md)。利用手引は [`usage/start.md`](usage/start.md) の「提出して判定を追跡する」節。

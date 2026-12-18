@@ -66,7 +66,12 @@ func chatRecordEditSaveFunc(contest, task string, lay mode.Mode) func(solvestat.
 		}
 		final, _, _ := solvestat.ReadFile(rt.path)
 		lines := []string{"記録を更新しました: " + rt.path, chatRecordTimeLine(final.DurationMs, final.TargetMs)}
-		return append(lines, chatRecordSummaryLines(final)...), nil
+		lines = append(lines, chatRecordSummaryLines(final)...)
+		// 完了状態なら解答ファイルを記録入り message で commit する (要件 086。既定 off)。
+		if recordAutoCommitEnabled() {
+			lines = append(lines, recordAutoCommit(rt, final)...)
+		}
+		return lines, nil
 	}
 }
 

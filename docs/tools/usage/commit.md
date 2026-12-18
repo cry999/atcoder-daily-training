@@ -26,6 +26,8 @@ atcoder commit
 
 カスタマイズが必要なら、このコマンドを使わず手で `git commit -m "..."` する想定。
 
+1 問ずつ記録入りの message で commit したいときは、config `record.autocommit` を有効にして chat の `:record edit` で完了状態を保存する ([`record.md`](record.md) の「完了時の自動 commit」)。
+
 ## exit code
 
 | code | 意味 |

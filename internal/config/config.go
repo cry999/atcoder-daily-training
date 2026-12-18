@@ -46,6 +46,7 @@ type Config struct {
 	EditorNvimRemote string            `toml:"editor_nvim_remote,omitempty"` // start の Ctrl+E (nvim 内 remote) のターゲット current/tab (要件 041)
 	Test             TestConfig        `toml:"test"`
 	Review           ReviewConfig      `toml:"review"`
+	Record           RecordConfig      `toml:"record"`
 	Alias            map[string]string `toml:"alias"` // [alias] 名前→コマンド列 (git 風 alias)
 	// Target は [target.<category>] テーブル: category (abc/arc/…) × letter (a/b/…) →
 	// 目標実装時間の duration 文字列 ("35m")。record/start が (category,letter) から引く (要件 061)。
@@ -77,6 +78,13 @@ func (c *Config) TargetDuration(category, letter string) (time.Duration, bool) {
 type TestConfig struct {
 	// SideBySide は FAIL 時の diff を side-by-side でレンダリングする既定値 (-s 相当)。
 	SideBySide bool `toml:"side_by_side"`
+}
+
+// RecordConfig は [record] セクション。record / chat :record の既定値。
+type RecordConfig struct {
+	// AutoCommit は chat の :record edit で完了状態の記録を保存したとき、解答ファイルを
+	// 記録内容入りの message で git commit する (要件 086)。既定 false。
+	AutoCommit bool `toml:"autocommit"`
 }
 
 // ReviewConfig は [review] セクション。review コマンドの既定値。

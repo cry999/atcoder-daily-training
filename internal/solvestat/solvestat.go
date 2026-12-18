@@ -80,6 +80,20 @@ func (s Stat) hasReviewed() bool { return !s.ReviewedAt.IsZero() }
 func (s Stat) hasDuration() bool { return s.DurationMs != 0 }
 func (s Stat) hasTarget() bool   { return s.TargetMs != 0 }
 
+// Complete は記録が「完了状態」か (要件 086): solved_at が確定し、ac / editorial と
+// 5 軸スコアがすべて記録済み。duration_ms / target_ms は問わない。
+func (s Stat) Complete() bool {
+	if !s.hasSolved() || s.AC == nil || s.Editorial == nil {
+		return false
+	}
+	for _, v := range []int{s.Score.Knowledge, s.Score.Translation, s.Score.Complexity, s.Score.Impl, s.Score.Verify} {
+		if v < 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // Parse は src から solve-stat ブロックを読む。ブロックが無ければ
 // (Empty(), false, nil)。マーカーが片方だけ/重複するなど破損している場合は
 // error を返す (自動修復しない安全側)。

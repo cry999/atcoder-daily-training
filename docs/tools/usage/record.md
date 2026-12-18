@@ -179,6 +179,35 @@ $ atcoder record abc457 --task d --score 2,3,2,3,1 --no-editorial
   score  k=2 t=3 c=2 i=3 v=1
 ```
 
+### 完了時の自動 commit (`record.autocommit`)
+
+`atcoder config set record.autocommit true` にすると、`:record edit` で**完了状態**の記録を保存したときに解答ファイル 1 本を `git commit` する (要件 [086](../requirements/086-record-edit-autocommit.md)。既定 off)。1 問 = 1 commit になり、`git log --oneline` がそのまま解答ログになる。
+
+- 完了状態 = `solved_at` 確定済みで、`ac` / `editorial` / 5 軸がすべて記録済み。満たさなければ何もしない。
+- 対象は解答ファイルのみ (pathspec commit)。他に staged の変更があっても index に残る。差分が無ければ `(commit する変更がありません)`。
+- git の失敗 (repo 外など) は `(auto commit に失敗しました: …)` を出すだけで、記録の保存は成功扱い。
+- 発火するのは chat の `:record edit` 保存のみ (`:record ac …` / CLI `record` では commit しない)。
+
+```
+commit しました: 1a2b3c4 exercise: abc410_g AC 1h3m (目標 50m, +13m)
+```
+
+commit 本文には記録の詳細が入る:
+
+```
+contest:   abc410
+task:      abc410_g
+file:      exercise/2026/12/18/abc410_g.py
+ac:        true
+editorial: false
+time:      1h3m / 目標 50m (+13m, 超過)
+score:     k=3 t=3 c=3 i=3 v=3
+started:   2026-12-18T10:22:06+09:00
+solved:    2026-12-18T11:25:06+09:00
+```
+
+件名は `exercise: <task_id> <AC|noAC> <実装時間> (目標 <目標>, <±差>)`。実装時間・目標が無ければその部分を省く。
+
 ## exit code
 
 | 状況 | exit |
@@ -195,7 +224,7 @@ $ atcoder record abc457 --task d --score 2,3,2,3,1 --no-editorial
 
 ## 関連
 
-- 要件: [requirements/061-solve-record-stats.md](../requirements/061-solve-record-stats.md) / chat 統合 [requirements/064-chat-record.md](../requirements/064-chat-record.md) / 編集フォーム [requirements/066-record-edit.md](../requirements/066-record-edit.md) / state トグル [requirements/068-record-edit-state-toggle.md](../requirements/068-record-edit-state-toggle.md) / reset 確認 [requirements/069-record-edit-reset-confirm.md](../requirements/069-record-edit-reset-confirm.md)
+- 要件: [requirements/061-solve-record-stats.md](../requirements/061-solve-record-stats.md) / chat 統合 [requirements/064-chat-record.md](../requirements/064-chat-record.md) / 編集フォーム [requirements/066-record-edit.md](../requirements/066-record-edit.md) / state トグル [requirements/068-record-edit-state-toggle.md](../requirements/068-record-edit-state-toggle.md) / reset 確認 [requirements/069-record-edit-reset-confirm.md](../requirements/069-record-edit-reset-confirm.md) / 自動 commit [requirements/086-record-edit-autocommit.md](../requirements/086-record-edit-autocommit.md)
 - 集計: [`stats.md`](stats.md) / [requirements/005-exercise-stats.md](../requirements/005-exercise-stats.md)
 - 着手: [`start.md`](start.md) / 提出フロー: [`test.md`](test.md)
 - 決定記録: [ADR 0002](../decisions/0002-stats-readonly-exercise-tree.md) (stats read-only) / [ADR 0006](../decisions/0006-fold-submit-into-test.md) (実提出/AC 取得が不可な理由)

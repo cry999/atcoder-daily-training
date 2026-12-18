@@ -150,6 +150,20 @@ var fields = []field{
 		},
 	},
 	{
+		// record.autocommit は :record edit で完了状態を保存したときの自動 commit (要件 086)。
+		key:  "record.autocommit",
+		kind: "bool",
+		repr: func(c *Config) string { return strconv.FormatBool(c.Record.AutoCommit) },
+		set: func(m map[string]any, raw string) error {
+			b, err := strconv.ParseBool(strings.TrimSpace(raw))
+			if err != nil {
+				return fmt.Errorf("%w: %q (record.autocommit は true/false)", ErrInvalidValue, raw)
+			}
+			setNested(m, []string{"record", "autocommit"}, b)
+			return nil
+		},
+	},
+	{
 		key:  "test.side_by_side",
 		kind: "bool",
 		repr: func(c *Config) string { return strconv.FormatBool(c.Test.SideBySide) },

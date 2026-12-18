@@ -31,6 +31,7 @@ exit code: 引数誤り / 未知キー / 型・値の不一致 / 不正な alias
 | `mode` | enum (`contest` / `exercise`) | `exercise` | 解答ファイルの既定 mode (下記) |
 | `editor` | string | `(unset)` | `atcoder start` / `test --interactive` の `Ctrl+E` で**nvim 外**のとき使うエディタコマンド (空白区切りで argv 展開、例 `nvim -p` / `code -w`)。未設定は `$EDITOR` → `nvim`。nvim の `:terminal` 内 (`$NVIM` 在り) は親 nvim へ送るのでこのキーは効かない ([要件 038](../requirements/038-start-edit-in-editor.md)) |
 | `editor_nvim_remote` | enum (`current` / `tab`) | `current` | nvim の `:terminal` 内 (`$NVIM` 在り) で `Ctrl+E` したときの remote ターゲット。`current`=現在のウィンドウで開く (`--remote`、タブを再利用)、`tab`=新規タブ (`--remote-tab`、問題ごとにタブが増える)。nvim 外には効かない ([要件 041](../requirements/041-edit-nvim-remote-reuse.md)) |
+| `record.autocommit` | bool | `false` | chat の `:record edit` で**完了状態** (solved_at・ac・editorial・5 軸すべて記録済み) を保存したとき、解答ファイル 1 本を記録入りの message で `git commit` する ([要件 086](../requirements/086-record-edit-autocommit.md)、[`record.md`](record.md) の「完了時の自動 commit」) |
 | `test.side_by_side` | bool | `false` | `atcoder test` の FAIL 時 diff を左右 2 カラムで表示する既定値 (`-s` 相当) |
 | `review.missed.mode` | enum (`any` / `all`) | `any` | `review missed` の復習条件を OR (`any`) / AND (`all`) のどちらで評価するか |
 | `review.missed.conditions` | condition list | `ac=false,editorial=true` | `review missed` の復習対象条件。`config set` ではカンマ区切り、TOML では配列で保存 |

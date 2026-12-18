@@ -287,3 +287,27 @@ func TestMergeCorruptedRefused(t *testing.T) {
 		t.Fatal("Merge should refuse to write over a corrupted block")
 	}
 }
+
+func TestComplete(t *testing.T) {
+	full := Empty()
+	full.SolvedAt = time.Date(2026, 12, 18, 11, 0, 0, 0, time.UTC)
+	full.AC = BoolPtr(false)
+	full.Editorial = BoolPtr(true)
+	full.Score = Score{Knowledge: 0, Translation: 1, Complexity: 2, Impl: 3, Verify: 0}
+	if !full.Complete() {
+		t.Fatal("全項目記録済みなのに Complete=false")
+	}
+	noSolved := full
+	noSolved.SolvedAt = time.Time{}
+	noAC := full
+	noAC.AC = nil
+	noEd := full
+	noEd.Editorial = nil
+	noScore := full
+	noScore.Score.Verify = -1
+	for name, st := range map[string]Stat{"solved": noSolved, "ac": noAC, "editorial": noEd, "score": noScore} {
+		if st.Complete() {
+			t.Errorf("%s 欠落なのに Complete=true", name)
+		}
+	}
+}
