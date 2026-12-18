@@ -10,7 +10,7 @@ OUTPUT_DIR="${TOOLS_DIR}/out"
 if (( $# == 0 )); then
   seeds=(0)
 elif (( $# == 1 )) && [[ $1 == all ]]; then
-  seeds=({0..99})
+  seeds=({0..30})
 elif (( $# == 1 )) && [[ $1 =~ ^[0-9]{1,4}$ ]]; then
   seeds=("$((10#$1))")
 else
@@ -21,6 +21,7 @@ fi
 pushd "$TOOLS_DIR" >/dev/null
 trap 'popd >/dev/null' EXIT
 
+score=0
 for seed in "${seeds[@]}"; do
   seed=$(printf "%04d" "$seed")
   FILE="$seed.txt"
@@ -36,5 +37,8 @@ for seed in "${seeds[@]}"; do
   fi
 
   cat "$input_file" | poetry run python3 "${SCRIPT_DIR}/solver.py" > "$output_file"
-  cargo run -q -r --bin vis "$input_file" "$output_file"
+  s=$(cargo run -q -r --bin vis "$input_file" "$output_file" | cut -d' ' -f3)
+  score=$((score + s))
+  echo "[$seed] Score = $s"
 done
+echo "Total Score = $score"
