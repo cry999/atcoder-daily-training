@@ -1,13 +1,17 @@
+import math
 import os
 import random
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
+
+DEBUG = os.environ.get("DEBUG") == "1"
 
 INF = 10**18
 OFFSET = 10**6
 CONTEST_NUM = 26
-END_TIME = 1.8
+END_TIME = 1.8 if not DEBUG else 2.8
 
 start_time = time.time()
 input = sys.stdin.buffer.readline
@@ -29,7 +33,7 @@ SUM_C = sum(C)
 
 
 def debug(*args, **kwargs):
-    if os.environ.get("DEBUG"):
+    if DEBUG:
         print(*args, file=sys.stderr, **kwargs)
 
 
@@ -106,49 +110,145 @@ class LocalSearcher:
     _contests: list[int]
     _start_time: float
 
+    _best_contests: list[int]
+    _last_days: list[
+        list[int]
+    ]  # last_days[i][d] := contest i の d より前の直近の開催日
+    _next_days: list[
+        list[int]
+    ]  # next_days[i][d] := contest i の d より後の直近の開催日
+
     def __init__(self, contests: list[int], start_time: float) -> None:
         self._contests = contests
+        self._best_contests = contests.copy()
         self._start_time = start_time
+
+        self._last_days = [[-1] * D for _ in range(CONTEST_NUM)]
+        last_days = [-1] * CONTEST_NUM
+        for d, c in enumerate(contests):
+            for i in range(CONTEST_NUM):
+                self._last_days[i][d] = last_days[i]
+            last_days[c] = d
+
+        self._next_days = [[D] * D for _ in range(CONTEST_NUM)]
+        next_days = [D] * CONTEST_NUM
+        for d in range(D - 1, -1, -1):
+            c = contests[d]
+            for i in range(CONTEST_NUM):
+                self._next_days[i][d] = next_days[i]
+            next_days[c] = d
 
     def hillclimb(self) -> None:
         best_score = self._compute_whole_score()
 
         while time.time() - self._start_time < END_TIME:
             op = random.randrange(2)
-            if op == 0:  # 1 日のコンテストを変更する
-                day = random.randrange(len(self._contests))
-                next_contest = random.randrange(CONTEST_NUM)
-                before_contest = self._contests[day]
-                if before_contest == next_contest:
-                    continue
 
-                # debug(f"updated @ {time.time() - self._start_time}")
+            def judge(nxt: int) -> bool:
+                return nxt > best_score  # noqa: B023
 
-                self._contests[day] = next_contest
-                next_score = self._compute_whole_score()
-                if next_score > best_score:
-                    best_score = next_score
-                else:
-                    self._contests[day] = before_contest
-            elif op == 1:  # 2 つの開催日のコンテストを入れ替える
-                day1, day2 = random.sample(range(len(self._contests)), 2)
-                if self._contests[day1] == self._contests[day2]:
-                    continue
+            best_score = max(best_score, [self._op1, self._op2][op](best_score, judge))
 
-                # debug(f"updated @ {time.time() - self._start_time}")
+    def anneal(self) -> None:
+        current_score = self._compute_whole_score()
+        best_score = current_score
 
-                self._contests[day1], self._contests[day2] = (
-                    self._contests[day2],
-                    self._contests[day1],
-                )
-                next_score = self._compute_whole_score()
-                if next_score > best_score:
-                    best_score = next_score
-                else:
-                    self._contests[day1], self._contests[day2] = (
-                        self._contests[day2],
-                        self._contests[day1],
-                    )
+        START_TEMP = 1_000_000
+        END_TEMP = 100
+
+        while time.time() - self._start_time < END_TIME:
+            progress = (time.time() - self._start_time) / END_TIME
+            t = pow(START_TEMP, 1.0 - progress) * pow(END_TEMP, progress)
+
+            def judge(nxt: int) -> bool:
+                diff = nxt - current_score  # noqa: B023
+                if diff >= 0:
+                    return True
+                return math.exp(diff / t) > random.random()  # noqa: B023
+
+            op = random.randrange(2)
+
+            score = [self._op1, self._op2][op](current_score, judge)
+            if score == -INF:
+                continue
+
+            current_score = score
+
+            if current_score > best_score:
+                best_score = current_score
+                self._best_contests = self._contests.copy()
+
+    def _op1(self, current_score: int, judge: Callable[[int], bool]) -> int:
+        day = random.randrange(len(self._contests))
+        next_contest = rank_per_day[day][random.randrange(len(rank_per_day[day]))]
+        before_contest = self._contests[day]
+        if before_contest == next_contest:
+            return -INF
+
+        self._contests[day] = next_contest
+        next_score = (
+            current_score
+            + self._compute_removing_score(day, before_contest)
+            + self._compute_adding_score(day, next_contest)
+        )
+        if judge(next_score):
+            return next_score
+
+        self._compute_removing_score(day, next_contest)
+        self._compute_adding_score(day, before_contest)
+        self._contests[day] = before_contest
+        return -INF
+
+    def _op2(self, current_score: int, judge: Callable[[int], bool]) -> int:
+        day1, day2 = random.sample(range(len(self._contests)), 2)
+        contest1, contest2 = self._contests[day1], self._contests[day2]
+        if contest1 == contest2:
+            return -INF
+
+        self._contests[day1], self._contests[day2] = contest2, contest1
+        next_score = (
+            current_score
+            + self._compute_removing_score(day1, contest1)
+            + self._compute_removing_score(day2, contest2)
+            + self._compute_adding_score(day2, contest1)
+            + self._compute_adding_score(day1, contest2)
+        )
+        if judge(next_score):
+            return next_score
+
+        self._contests[day1], self._contests[day2] = contest1, contest2
+        self._compute_removing_score(day2, contest1)
+        self._compute_removing_score(day1, contest2)
+        self._compute_adding_score(day1, contest1)
+        self._compute_adding_score(day2, contest2)
+        return -INF
+
+    def _compute_removing_score(self, day: int, contest: int) -> int:
+        """day 日目の contest を削除する"""
+        last_day = self._last_days[contest][day]
+        next_day = self._next_days[contest][day]
+
+        for d in range(min(next_day, D - 1), day, -1):
+            self._last_days[contest][d] = last_day
+
+        for d in range(max(last_day, 0), day):
+            self._next_days[contest][d] = next_day
+
+        # 既存のその日のスコアを取り消す
+        return -S[day][contest] - C[contest] * (next_day - day) * (day - last_day)
+
+    def _compute_adding_score(self, day: int, contest: int) -> int:
+        next_day = self._next_days[contest][day]
+        last_day = self._last_days[contest][day]
+
+        for d in range(min(next_day, D - 1), day, -1):
+            self._last_days[contest][d] = day
+
+        for d in range(max(last_day, 0), day):
+            self._next_days[contest][d] = day
+
+        # 既存のその日のスコアを取り消す
+        return S[day][contest] + C[contest] * (next_day - day) * (day - last_day)
 
     def _compute_whole_score(self) -> int:
         score = 0
@@ -189,5 +289,6 @@ def solve(state: State) -> list[int]:
 
 first_answer = solve(State())
 searcher = LocalSearcher(first_answer, start_time)
-searcher.hillclimb()
-print(*[a + 1 for a in searcher._contests], sep="\n")
+# searcher.hillclimb()
+searcher.anneal()
+print(*[a + 1 for a in searcher._best_contests], sep="\n")
