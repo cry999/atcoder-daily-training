@@ -10,8 +10,6 @@
 # impl        = 3
 # verify      = 3
 # <<< atcoder-stat <<<
-import math
-
 A = tuple(map(int, input().split()))
 B = tuple(map(int, input().split()))
 C = tuple(map(int, input().split()))
