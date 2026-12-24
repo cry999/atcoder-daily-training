@@ -23,20 +23,9 @@ for _ in range(T):
         g[u].append(v)
         g[v].append(u)
 
-    # gg: (高橋くんのいる頂点, 青木くんのいる頂点) の組みを頂点とするグラフ
-    gg: list[list[int]] = [[] for _ in range(N * N)]
-    for p in range(N * N):
-        u, v = divmod(p, N)  # u: takahashi, v : aoki
-        if C[u] == C[v]:
-            # 同じ色の頂点にいるのは NG なのでスキップ
-            continue
-
-        for nu in g[u]:
-            for nv in g[v]:
-                if C[nu] == C[nv]:
-                    continue
-                q = nu * N + nv
-                gg[p].append(q)
+    if C[0] == C[N - 1]:
+        print(-1)
+        continue
 
     # gg で (1, N) から (N, 1) までの最短距離を求める
     queue = [N - 1]
@@ -45,9 +34,13 @@ for _ in range(T):
     for p in queue:
         u, v = divmod(p, N)
 
-        for np in gg[p]:
-            if dist[np] != -1:
-                continue
-            dist[np] = dist[p] + 1
-            queue.append(np)
+        for nu in g[u]:
+            for nv in g[v]:
+                if C[nu] == C[nv]:
+                    continue
+                q = nu * N + nv
+                if dist[q] != -1:
+                    continue
+                dist[q] = dist[p] + 1
+                queue.append(q)
     print(dist[N * (N - 1)])

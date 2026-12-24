@@ -142,12 +142,11 @@ class LocalSearcher:
         best_score = self._compute_whole_score()
 
         while time.time() - self._start_time < END_TIME:
-            op = random.randrange(2)
 
             def judge(nxt: int) -> bool:
                 return nxt > best_score  # noqa: B023
 
-            best_score = max(best_score, [self._op1, self._op2][op](best_score, judge))
+            best_score = max(best_score, self._op(best_score, judge))
 
     def anneal(self) -> None:
         current_score = self._compute_whole_score()
@@ -166,9 +165,7 @@ class LocalSearcher:
                     return True
                 return math.exp(diff / t) > random.random()  # noqa: B023
 
-            op = random.randrange(2)
-
-            score = [self._op1, self._op2][op](current_score, judge)
+            score = self._op(current_score, judge)
             if score == -INF:
                 continue
 
@@ -177,6 +174,11 @@ class LocalSearcher:
             if current_score > best_score:
                 best_score = current_score
                 self._best_contests = self._contests.copy()
+
+    def _op(self, current_score: int, judge: Callable[[int], bool]) -> int:
+        ops = [self._op1, self._op2]
+        i = random.randrange(len(ops))
+        return ops[i](current_score, judge)
 
     def _op1(self, current_score: int, judge: Callable[[int], bool]) -> int:
         day = random.randrange(len(self._contests))
@@ -270,7 +272,7 @@ class LocalSearcher:
 BEAM_WIDTH = 1000
 
 
-def solve(state: State) -> list[int]:
+def beam_search(state: State) -> list[int]:
     next_states = [state]
     while True:
         # (score, state)
@@ -287,7 +289,17 @@ def solve(state: State) -> list[int]:
     return best_state.actions()
 
 
-first_answer = solve(State())
+def greedy(state: State) -> list[int]:
+    best: list[int] = []
+    while not state.is_done():
+        best_action = max(state.legal_actions(), key=lambda a: state.advance(a).score)
+        state = state.advance(best_action)
+        best.append(best_action)
+    return best
+
+
+first_answer = beam_search(State())
+# first_answer = greedy(State())
 searcher = LocalSearcher(first_answer, start_time)
 # searcher.hillclimb()
 searcher.anneal()
